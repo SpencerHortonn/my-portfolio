@@ -1,7 +1,7 @@
 ---
-// Masonry-style photo grid. Click any photo to open the lightbox
-// (arrow keys / swipe to move, Esc to close).
-import { Image, getImage } from 'astro:assets';
+// A project's photos as a quiet index: small pictures at their real shapes.
+// Click one to view it full size on white (click left/right half, arrow keys or swipe; Esc closes).
+import { getImage } from 'astro:assets';
 import type { Photo } from '../lib/content';
 
 interface Props {
@@ -12,54 +12,52 @@ const { photos, label } = Astro.props;
 
 const items = await Promise.all(
   photos.map(async (p, i) => {
-    const full = await getImage({ src: p.src, width: Math.min(2000, p.src.width), format: 'webp', quality: 82 });
-    return { ...p, full: full.src, i, alt: p.alt || `${label} photo ${i + 1}` };
+    const full = await getImage({ src: p.src, width: Math.min(2200, p.src.width), format: 'webp', quality: 84 });
+    const thumb = await getImage({ src: p.src, width: 640, format: 'webp', quality: 78 });
+    return { full: full.src, thumb: thumb.src, ratio: p.src.width / p.src.height, i, alt: p.alt || `${label}, photo ${i + 1}` };
   }),
 );
 ---
 
-<div class="photo-grid" data-gallery>
+<div class="index" data-gallery>
   {items.map((p) => (
-    <a href={p.full} class="photo" data-full={p.full} data-index={p.i} aria-label={`Open ${p.alt}`}>
-      <Image
-        src={p.src}
-        alt={p.alt}
-        widths={[320, 480, 640]}
-        sizes="(max-width: 600px) 33vw, (max-width: 1100px) 25vw, 220px"
-        format="webp"
-        quality={78}
-        loading={p.i < 12 ? 'eager' : 'lazy'}
-      />
+    <a href={p.full} class="thumb" data-full={p.full} style={`--r:${p.ratio.toFixed(4)}`} aria-label={`Open ${p.alt}`}>
+      <img class="fade" src={p.thumb} alt={p.alt} loading={p.i < 14 ? 'eager' : 'lazy'} decoding="async" />
     </a>
   ))}
+  <span class="fill" aria-hidden="true"></span>
 </div>
 
-<dialog class="lightbox" aria-label={`${label} photos`}>
-  <button class="lb-close" aria-label="Close">×</button>
-  <button class="lb-prev" aria-label="Previous photo">‹</button>
-  <img class="lb-img" alt="" />
-  <button class="lb-next" aria-label="Next photo">›</button>
-  <div class="lb-count"></div>
+<dialog class="viewer" aria-label={label}>
+  <img class="v-img" alt="" />
+  <button class="v-prev" aria-label="Previous photo"></button>
+  <button class="v-next" aria-label="Next photo"></button>
+  <div class="v-bar">
+    <span>{label}</span>
+    <span class="v-count muted"></span>
+    <button class="v-close">Close</button>
+  </div>
 </dialog>
 
 <script>
   document.querySelectorAll<HTMLElement>('[data-gallery]').forEach((grid) => {
     const dialog = grid.nextElementSibling as HTMLDialogElement;
-    const img = dialog.querySelector<HTMLImageElement>('.lb-img')!;
-    const count = dialog.querySelector<HTMLElement>('.lb-count')!;
-    const links = [...grid.querySelectorAll<HTMLAnchorElement>('a.photo')];
+    const img = dialog.querySelector<HTMLImageElement>('.v-img')!;
+    const count = dialog.querySelector<HTMLElement>('.v-count')!;
+    const links = [...grid.querySelectorAll<HTMLAnchorElement>('a.thumb')];
     let index = 0;
+    const pad = (n: number) => String(n).padStart(2, '0');
 
     const show = (i: number) => {
       index = (i + links.length) % links.length;
       const a = links[index];
-      img.style.animation = 'none'; void img.offsetWidth; img.style.animation = '';
+      img.classList.remove('in');
+      img.onload = () => img.classList.add('in');
       img.src = a.dataset.full!;
       img.alt = a.querySelector('img')?.alt || '';
-      count.textContent = `${index + 1} / ${links.length}`;
-      // warm the next image
-      const next = links[(index + 1) % links.length];
-      if (next) new Image().src = next.dataset.full!;
+      count.textContent = `${pad(index + 1)} / ${pad(links.length)}`;
+      const nextLink = links[(index + 1) % links.length];
+      new Image().src = nextLink.dataset.full!;
     };
 
     links.forEach((a, i) =>
@@ -69,43 +67,43 @@ const items = await Promise.all(
         dialog.showModal();
       }),
     );
-    dialog.querySelector('.lb-close')!.addEventListener('click', () => dialog.close());
-    dialog.querySelector('.lb-prev')!.addEventListener('click', () => show(index - 1));
-    dialog.querySelector('.lb-next')!.addEventListener('click', () => show(index + 1));
-    dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
+    dialog.querySelector('.v-close')!.addEventListener('click', () => dialog.close());
+    dialog.querySelector('.v-prev')!.addEventListener('click', () => show(index - 1));
+    dialog.querySelector('.v-next')!.addEventListener('click', () => show(index + 1));
     dialog.addEventListener('keydown', (e) => {
-      if (e.key === 'ArrowLeft') show(index - 1);
       if (e.key === 'ArrowRight') show(index + 1);
+      if (e.key === 'ArrowLeft') show(index - 1);
     });
     let startX = 0;
-    dialog.addEventListener('touchstart', (e) => { startX = e.touches[0].clientX; }, { passive: true });
+    dialog.addEventListener('touchstart', (e) => (startX = e.touches[0].clientX), { passive: true });
     dialog.addEventListener('touchend', (e) => {
       const dx = e.changedTouches[0].clientX - startX;
-      if (Math.abs(dx) > 50) show(index + (dx < 0 ? 1 : -1));
+      if (Math.abs(dx) > 40) show(index + (dx < 0 ? 1 : -1));
     });
   });
 </script>
 
 <style>
-  /* a contact sheet: even thumbnails, the full uncropped photo opens on click */
-  .photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: clamp(6px, .8vw, 12px); }
-  .photo { display: block; aspect-ratio: 1; overflow: hidden; background: var(--bg-soft); cursor: zoom-in; }
-  .photo :global(img) { width: 100%; height: 100%; object-fit: cover; filter: brightness(.86) saturate(.92); transition: filter 1s var(--slow), transform 2s var(--slow); }
-  .photo:hover :global(img), .photo:focus-visible :global(img) { filter: none; transform: scale(1.03); }
-  @media (max-width: 600px) { .photo-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; } }
-  .lightbox { width: 100vw; height: 100vh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: rgba(12, 10, 8, .98); color: #e7ddca; }
-  .lightbox[open] { display: flex; align-items: center; justify-content: center; }
-  .lightbox::backdrop { background: rgba(12, 10, 8, .98); }
-  .lb-img { max-width: calc(100vw - 160px); max-height: calc(100vh - 120px); object-fit: contain; animation: lbfade .9s var(--slow); }
-  @keyframes lbfade { from { opacity: 0; } to { opacity: 1; } }
-  .lightbox button { position: absolute; background: none; border: 0; color: #fff; cursor: pointer; opacity: .75; font-size: 44px; line-height: 1; padding: 12px 18px; font-family: var(--display); font-weight: 300; }
-  .lightbox button:hover { opacity: 1; }
-  .lb-close { top: 10px; right: 10px; }
-  .lb-prev { left: 6px; top: 50%; transform: translateY(-50%); }
-  .lb-next { right: 6px; top: 50%; transform: translateY(-50%); }
-  .lb-count { position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); font-family: var(--display); font-style: italic; font-size: 18px; opacity: .7; }
-  @media (max-width: 600px) {
-    .lb-img { max-width: 100vw; max-height: calc(100vh - 140px); }
-    .lb-prev, .lb-next { top: auto; bottom: 4px; transform: none; }
+  .index { display: flex; flex-wrap: wrap; gap: clamp(14px, 1.6vw, 24px); --h: clamp(150px, 17vw, 250px); }
+  .thumb { display: block; height: var(--h); width: calc(var(--h) * var(--r)); background: #f3f3f1; cursor: zoom-in; }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; transition: opacity 1s var(--slow); }
+  .thumb:hover img { opacity: .82; }
+  .fill { flex: 0 0 0; }
+  @media (max-width: 700px) {
+    .index { --h: 104px; gap: 6px; }
+    .thumb { flex: var(--r) 1 calc(var(--h) * var(--r)); }
+    .fill { flex: 10 1 0; }
   }
+
+  .viewer { width: 100vw; height: 100vh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #fff; color: #111; }
+  .viewer::backdrop { background: #fff; }
+  .viewer[open] { display: flex; align-items: center; justify-content: center; }
+  .v-img { max-width: calc(100vw - 2 * var(--pad)); max-height: calc(100vh - 120px); object-fit: contain; opacity: 0; transition: opacity .7s var(--slow); }
+  .v-img.in { opacity: 1; }
+  .v-prev, .v-next { position: absolute; top: 0; bottom: 60px; width: 50%; background: none; border: 0; padding: 0; }
+  .v-prev { left: 0; cursor: w-resize; }
+  .v-next { right: 0; cursor: e-resize; }
+  .v-bar { position: absolute; left: 0; right: 0; bottom: 0; display: flex; gap: 18px; padding: 20px var(--pad); font-size: 13px; }
+  .v-close { margin-left: auto; background: none; border: 0; font: inherit; color: inherit; cursor: pointer; padding: 0; }
+  .v-close:hover { color: var(--muted); }
 </style>

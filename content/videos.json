@@ -1,5 +1,23 @@
 [
   {
+    "album": "Texas Legends",
+    "title": "G League Texas Legends — Cinematic Edit",
+    "category": "sports",
+    "client": "Texas Legends",
+    "description": "A cinematic game-night edit for the Texas Legends, the Dallas Mavericks' G League team.",
+    "video": "/videos/texas-legends-superpowers.mp4",
+    "poster": "/posters/texas-legends-cinematic.jpg"
+  },
+  {
+    "album": "Texas Legends",
+    "title": "G League Texas Legends — Hype Edit",
+    "category": "sports",
+    "client": "Texas Legends",
+    "description": "A fast-cut hype edit from the same night.",
+    "video": "/videos/texas-legends-fein.mp4",
+    "poster": "/posters/texas-legends-hype.jpg"
+  },
+  {
     "album": "ONNO",
     "title": "ONNO — UGC Cinematic Shoot",
     "category": "ugc",

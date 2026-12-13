@@ -4,30 +4,19 @@ import Site from '../../layouts/Site.astro';
 import Collection from '../../components/Collection.astro';
 import { filmProjects } from '../../lib/content';
 const projects = filmProjects('ugc');
-const project = projects.find((p) => p.slug === Astro.params.project);
-if (!project) return new Response('Not found', { status: 404 });
+const i = projects.findIndex((p) => p.slug === Astro.params.project);
+if (i < 0) return new Response('Not found', { status: 404 });
+const project = projects[i];
+const next = projects.length > 1 ? projects[(i + 1) % projects.length] : undefined;
 ---
 
 <Site title={`${project.title} — UGC`}>
   <div class="wrap">
-    <header class="head">
-      <h1><a href="/ugc">UGC</a> <span class="sep">/</span> {project.title}</h1>
-      {projects.length > 1 && (
-        <nav class="others" aria-label="Other projects">
-          {projects.map((p) => <a href={`/ugc/${p.slug}`} aria-current={p.slug === project.slug ? 'page' : undefined}>{p.title}</a>)}
-        </nav>
-      )}
-    </header>
     <Collection collection={project} label={project.title} />
+    {next && <p class="next"><a href={`/ugc/${next.slug}`}><span class="muted">Next</span> {next.title}</a></p>}
   </div>
 </Site>
 
 <style>
-  .head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px 32px; flex-wrap: wrap; padding: 8px 0 24px; }
-  .head h1 { font-size: 21px; }
-  .head h1 a, .sep { color: var(--muted); }
-  .head h1 a:hover { color: var(--ink); }
-  .others { display: flex; flex-wrap: wrap; gap: 4px 20px; font-size: 17px; }
-  .others a { color: var(--muted); }
-  .others a:hover, .others a[aria-current='page'] { color: var(--ink); }
+  .next { margin-top: 56px; }
 </style>

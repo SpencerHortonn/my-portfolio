@@ -8,12 +8,7 @@ const projects = filmProjects('ugc');
 
 <Site title="UGC">
   <div class="wrap">
-    <h1 class="title">UGC</h1>
-    <Doors columns={3} ratio="4 / 5" items={projects.map((p) => ({ href: `/ugc/${p.slug}`, title: p.title, cover: p.cover }))} />
+    <Doors center height="56vh" items={projects.map((p) => ({ href: `/ugc/${p.slug}`, title: p.title, note: p.videos.length > 1 ? `${p.videos.length} films` : undefined, cover: p.cover }))} />
     {projects.length === 0 && <p class="muted">Nothing here yet.</p>}
   </div>
 </Site>
-
-<style>
-  .title { font-size: 21px; color: var(--muted); padding: 8px 0 22px; }
-</style>

@@ -1,4 +1,6 @@
 ---
+// The frame around every public page. White, quiet, gallery-like:
+// name top-left, the current area's menu top-right, a one-line footer.
 import { SITE, CATEGORIES } from '../lib/content';
 
 interface Props {
@@ -14,18 +16,16 @@ const ogImage = new URL(SITE.aboutPhoto, Astro.site).toString();
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 // Three separate areas: /photo, /video and /ugc. The menu only shows the current area's tabs.
 const section = path.startsWith('/photo') ? 'photo' : path.startsWith('/video') ? 'video' : path.startsWith('/ugc') ? 'ugc' : '';
-const sectionLabel = { photo: 'Photo', video: 'Video', ugc: 'UGC', '': '' }[section];
-const nav =
-  section === 'photo' ? CATEGORIES.map((c) => ({ href: `/photo/${c.slug}`, label: c.title })) : [];
+const nav = section === 'photo' ? CATEGORIES.map((c) => ({ href: `/photo/${c.slug}`, label: c.title })) : [];
 const switches = [
   { href: '/photo', label: 'Photo' },
   { href: '/video', label: 'Video' },
 ].filter((s) => s.href !== `/${section}`);
-const isActive = (href: string) => (href === '/' ? path === '/' : path === href || path.startsWith(href + '/'));
+const isActive = (href: string) => path === href || path.startsWith(href + '/');
 ---
 
 <!DOCTYPE html>
-<html lang="en" style="color-scheme: dark">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -39,30 +39,20 @@ const isActive = (href: string) => (href === '/' ? path === '/' : path === href 
   <meta property="og:url" content={canonicalUrl} />
   <meta property="og:image" content={ogImage} />
   <meta name="twitter:card" content="summary_large_image" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet" />
 </head>
-<body class:list={[Astro.url.pathname === "/" && "is-home"]}>
-    <div class="canvas" aria-hidden="true"></div>
+<body>
   <a class="skip" href="#main">Skip to content</a>
   <header class="site-header">
-    <div class="header-row">
-      <span class="brand"><a href="/">{SITE.name}</a>{sectionLabel && <a class="area" href={`/${section}`}>{sectionLabel}</a>}</span>
-      <button class="menu-btn" aria-expanded="false" aria-controls="site-nav" aria-label="Open menu">
-        <span></span><span></span>
-      </button>
-      <nav id="site-nav" class="site-nav" aria-label="Main">
-        <ul>
-          {nav.map((item) => (
-            <li><a href={item.href} aria-current={isActive(item.href) ? 'page' : undefined}>{item.label}</a></li>
-          ))}
-          {switches.map((item, i) => (
-            <li class:list={['switch', { first: i === 0 && nav.length > 0 }]}><a href={item.href}>{item.label}</a></li>
-          ))}
-        </ul>
-      </nav>
-    </div>
+    <a href="/" class="brand">{SITE.name}</a>
+    {section && <a class="area" href={`/${section}`}>{section === 'ugc' ? 'UGC' : section === 'photo' ? 'Photo' : 'Video'}</a>}
+    <button class="menu-btn" aria-expanded="false" aria-controls="site-nav">Menu</button>
+    <nav id="site-nav" class="site-nav" aria-label="Main">
+      {nav.map((item) => (
+        <a href={item.href} aria-current={isActive(item.href) ? 'page' : undefined}>{item.label}</a>
+      ))}
+      {nav.length > 0 && <span class="gap" aria-hidden="true"></span>}
+      {switches.map((item) => <a class="switch" href={item.href}>{item.label}</a>)}
+    </nav>
   </header>
 
   <main id="main">
@@ -70,28 +60,28 @@ const isActive = (href: string) => (href === '/' ? path === '/' : path === href 
   </main>
 
   <footer class="site-footer">
-    <div class="footer-row">
-      <span>{SITE.name}, {SITE.location.replace('TX', 'Texas')}</span>
-      <span class="footer-links">
-        <a href="/ugc">UGC</a>
-        <a href="/testimonials">Testimonials</a>
-        <a href="/about">Contact</a>
-        <a href={`mailto:${SITE.email}`}>{SITE.email}</a>
-        {Object.entries(SITE.socials).map(([label, url]) => (
-          <a href={url} target="_blank" rel="noopener">{label}</a>
-        ))}
-      </span>
-    </div>
+    <span>{SITE.name}, {SITE.location.replace('TX', 'Texas')}</span>
+    <span class="links">
+      <a href="/ugc">UGC</a>
+      <a href="/testimonials">Testimonials</a>
+      <a href="/about">Contact</a>
+      {Object.entries(SITE.socials).map(([label, url]) => (
+        <a href={url} target="_blank" rel="noopener">{label}</a>
+      ))}
+    </span>
   </footer>
 
   <script>
     const btn = document.querySelector<HTMLButtonElement>('.menu-btn');
-    const header = document.querySelector('.site-header');
     btn?.addEventListener('click', () => {
-      const open = header?.classList.toggle('nav-open') ?? false;
+      const open = document.body.classList.toggle('nav-open');
       btn.setAttribute('aria-expanded', String(open));
-      btn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
-      document.body.style.overflow = open ? 'hidden' : '';
+      btn.textContent = open ? 'Close' : 'Menu';
+    });
+    // images fade in once loaded
+    document.querySelectorAll<HTMLImageElement>('img.fade').forEach((img) => {
+      if (img.complete) img.classList.add('in');
+      else img.addEventListener('load', () => img.classList.add('in'), { once: true });
     });
   </script>
 </body>
@@ -99,65 +89,49 @@ const isActive = (href: string) => (href === '/' ? path === '/' : path === href 
 
 <style is:global>
   :root {
-    --bg: #121110;
-    --bg-soft: #1b1917;
-    --ink: #e4dccd;
-    --muted: #8c8376;
-    --line: rgba(228, 220, 205, .1);
-    --pad: clamp(18px, 3vw, 44px);
-    --text: 'EB Garamond', Garamond, 'Times New Roman', serif;
+    --bg: #fff;
+    --ink: #111;
+    --muted: rgba(17, 17, 17, .45);
+    --line: rgba(17, 17, 17, .1);
+    --pad: clamp(18px, 2.4vw, 36px);
+    --text: 'Helvetica Neue', Helvetica, Arial, sans-serif;
     --slow: cubic-bezier(.22, .61, .36, 1);
   }
-  html { background: var(--bg); color: var(--ink); color-scheme: dark; }
-  body { font-family: var(--text); font-size: 18px; line-height: 1.55; -webkit-font-smoothing: antialiased; min-height: 100vh; display: flex; flex-direction: column; background: var(--bg); }
-  /* faint film grain */
-  .canvas { position: fixed; inset: 0; pointer-events: none; z-index: 60; opacity: .16; mix-blend-mode: soft-light;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.95' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .6 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+  html { background: var(--bg); color: var(--ink); }
+  body { font-family: var(--text); font-size: 13px; line-height: 1.5; letter-spacing: .01em; -webkit-font-smoothing: antialiased; min-height: 100vh; display: flex; flex-direction: column; }
   main { flex: 1; }
-  a { color: inherit; text-decoration: none; }
+  a { color: inherit; text-decoration: none; transition: color .25s; }
+  a:hover { color: var(--muted); }
   img { display: block; max-width: 100%; height: auto; }
-  h1, h2, h3 { font-weight: 400; }
+  h1, h2, h3 { font-size: inherit; font-weight: 400; }
   .wrap { padding-inline: var(--pad); }
   .muted { color: var(--muted); }
-  .small { font-size: 15px; }
-  .skip { position: absolute; left: -9999px; }
-  .skip:focus { left: 12px; top: 12px; background: var(--bg-soft); color: var(--ink); padding: 8px 12px; z-index: 100; }
+  .small { font-size: 12px; }
   .link { border-bottom: 1px solid currentColor; }
-  .link:hover { color: var(--muted); }
+  .skip { position: absolute; left: -9999px; }
+  .skip:focus { left: 12px; top: 12px; background: #fff; padding: 8px 12px; z-index: 100; }
+  img.fade { opacity: 0; transition: opacity 1s var(--slow); }
+  img.fade.in { opacity: 1; }
 
-  /* Header: name left, the rest right. Nothing else. */
-  .site-header { position: sticky; top: 0; z-index: 50; background: var(--bg); }
-  .header-row { display: flex; align-items: baseline; justify-content: space-between; gap: 24px; padding: 22px var(--pad); }
-  .brand { font-size: 21px; letter-spacing: .01em; }
-  .site-nav ul { display: flex; gap: clamp(14px, 1.8vw, 28px); list-style: none; margin: 0; padding: 0; }
-  .site-nav a { font-size: 18px; color: var(--muted); transition: color .3s; }
-  .site-nav a:hover, .site-nav a[aria-current='page'] { color: var(--ink); }
-  .site-nav li { position: relative; }
-  .brand .area { color: var(--muted); margin-left: .6em; padding-left: .6em; border-left: 1px solid var(--line); }
-  .brand .area:hover { color: var(--ink); }
-  .site-nav .switch.first { margin-left: clamp(10px, 2vw, 26px); padding-left: clamp(10px, 2vw, 26px); border-left: 1px solid var(--line); }
-  .menu-btn { display: none; width: 36px; height: 30px; position: relative; background: none; border: 0; cursor: pointer; align-self: center; }
-  .menu-btn span { position: absolute; left: 6px; right: 6px; height: 1px; background: var(--ink); transition: transform .3s, top .3s; }
-  .menu-btn span:first-child { top: 11px; }
-  .menu-btn span:last-child { top: 18px; }
-  .nav-open .menu-btn span:first-child { top: 15px; transform: rotate(45deg); }
-  .nav-open .menu-btn span:last-child { top: 15px; transform: rotate(-45deg); }
+  .site-header { position: sticky; top: 0; z-index: 50; display: flex; align-items: baseline; gap: 18px; padding: 20px var(--pad); background: rgba(255, 255, 255, .94); }
+  .brand { font-weight: 500; }
+  .area { color: var(--muted); }
+  .site-nav { margin-left: auto; display: flex; gap: 20px; }
+  .site-nav a[aria-current='page'] { color: var(--ink); border-bottom: 1px solid var(--ink); }
+  .site-nav .gap { width: 14px; }
+  .site-nav .switch { color: var(--muted); }
+  .site-nav .switch:hover { color: var(--ink); }
+  .menu-btn { display: none; margin-left: auto; background: none; border: 0; font: inherit; color: inherit; cursor: pointer; padding: 0; }
 
-  @media (max-width: 820px) {
-    .header-row { align-items: center; padding-block: 16px; }
+  @media (max-width: 700px) {
     .menu-btn { display: block; }
-    .site-nav { position: fixed; inset: 62px 0 0 0; background: var(--bg); display: none; padding: 12px var(--pad) 40px; overflow-y: auto; }
-    .nav-open .site-nav { display: block; }
-    .site-nav ul { flex-direction: column; gap: 0; }
-    .site-nav a { display: block; padding: 7px 0; font-size: 28px; color: var(--ink); }
-    .site-nav .switch.first { margin: 18px 0 0; padding: 18px 0 0; border-left: 0; border-top: 1px solid var(--line); }
-    .site-nav .switch a { font-size: 20px; color: var(--muted); }
-    .nav-open .site-header { background: var(--bg); }
+    .site-nav { display: none; position: fixed; inset: 58px 0 0 0; background: #fff; flex-direction: column; gap: 6px; padding: 24px var(--pad); font-size: 24px; margin: 0; }
+    .nav-open .site-nav { display: flex; }
+    .nav-open { overflow: hidden; }
+    .site-nav .gap { height: 18px; }
   }
 
-  /* Footer: one line */
-  .site-footer { padding: 40px var(--pad) 28px; color: var(--muted); font-size: 15px; }
-  .footer-row { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-  .footer-links { display: flex; gap: 18px; flex-wrap: wrap; }
-  .footer-links a:hover { color: var(--ink); }
+  .site-footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px 24px; padding: 56px var(--pad) 22px; color: var(--muted); }
+  .site-footer .links { display: flex; gap: 18px; flex-wrap: wrap; }
+  .site-footer a:hover { color: var(--ink); }
 </style>

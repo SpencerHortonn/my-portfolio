@@ -1,9 +1,12 @@
 ---
 // Old links (/sports, /commercial/onno, /gallery …) → their new home under /photo, /video or /ugc.
-import { categoryBySlug, filmProjects } from '../../lib/content';
+import { categoryBySlug, collectionsFor, filmProjects } from '../../lib/content';
 const { category, rest } = Astro.params;
 const film = rest && (filmProjects('video').find((p) => p.slug === rest) ? 'video' : filmProjects('ugc').find((p) => p.slug === rest) ? 'ugc' : '');
 if (film) return Astro.redirect(`/${film}/${rest}`, 301);
-if (categoryBySlug(category)) return Astro.redirect(`/photo/${category}${rest ? `/${rest}` : ''}`, 301);
+if (categoryBySlug(category)) {
+  const known = rest && collectionsFor(category!).some((c) => c.slug === rest);
+  return Astro.redirect(`/photo/${category}${known ? `/${rest}` : ''}`, 301);
+}
 return new Response('Not found', { status: 404 });
 ---

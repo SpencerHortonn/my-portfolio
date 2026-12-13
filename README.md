@@ -4,8 +4,8 @@ Photo & film portfolio for Spencer Lane (@spencerchicken). Built with Astro + Ve
 
 **Public site:** the home page offers two choices, **Photo** and **Video**. Each is its own little site:
 
-- **Photo** (`/photo`): Sports, Commercial, Gallery. Each tab shows its projects; click one to see its photos (click any photo for the full-screen viewer, with arrow keys or swipe).
-- **Video** (`/video`): your films and cinematography, one card per project.
+- **Photo** (`/photo`): Sports, Commercial, Gallery. Each tab shows its projects; click one to see its photos as a small index (click any photo to view it full size on white: click the left or right half, use arrow keys or swipe).
+- **Video** (`/video`): your films and cinematography (sports and commercial), one picture per project.
 - **UGC** (`/ugc`): kept separate. It's linked under the two choices on the home page and in every footer.
 
 Testimonials and Contact are in the footer.
@@ -20,9 +20,8 @@ content/
     sports/
       01-texas-legends/          ← one project; shows as "Texas Legends"
       02-squadrons/
-      03-legacy-vs-north-forney/
     commercial/
-      01-matador/  02-monterey-hostel/
+      01-matador/  02-monterey-hostel/  03-lightbox-on-set/
     gallery/
       01-kayla/  02-space/
   videos.json                    ← the Video and UGC sides

@@ -1,23 +1,15 @@
 ---
-// Main home: two choices, Photo and Video. UGC is linked quietly below and in the footer.
+// Main home: two choices, Photo and Video. (UGC is in the footer.)
 import Site from '../layouts/Site.astro';
 import Doors from '../components/Doors.astro';
-import { SITE, coverFor } from '../lib/content';
+import { coverFor } from '../lib/content';
 ---
 
 <Site>
-  <div class="wrap home">
-    <p class="intro">{SITE.tagline}</p>
-    <Doors size="big" columns={2} ratio="4 / 3" items={[
+  <div class="wrap">
+    <Doors center oneRow height="62vh" items={[
       { href: '/photo', title: 'Photo', cover: coverFor('photo') },
       { href: '/video', title: 'Video', cover: coverFor('video') },
     ]} />
-    <p class="also">Also: <a class="link" href="/ugc">UGC work</a></p>
   </div>
 </Site>
-
-<style>
-  .home { padding-top: clamp(8px, 2vh, 24px); }
-  .intro { color: var(--muted); font-size: 19px; margin-bottom: clamp(18px, 3vh, 30px); }
-  .also { margin-top: 26px; color: var(--muted); font-size: 17px; }
-</style>

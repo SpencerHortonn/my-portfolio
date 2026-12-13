@@ -1,45 +1,48 @@
 ---
-// A grid of picture + name links (the home pages and every tab use it).
+// Pictures floating on white, each at its own shape, with a small caption underneath.
+// Used by the home pages and every tab.
 import { getImage } from 'astro:assets';
 import type { Photo } from '../lib/content';
+import { imageSize } from '../lib/imageSize';
 
-type Item = { href: string; title: string; cover: { photo?: Photo; poster?: string } };
-interface Props { items: Item[]; columns?: number; phoneColumns?: number; ratio?: string; size?: 'big' | 'normal' }
-const { items, columns = 3, phoneColumns = 2, ratio = '4 / 5', size = 'normal' } = Astro.props;
+type Item = { href: string; title: string; note?: string; cover: { photo?: Photo; poster?: string } };
+interface Props { items: Item[]; height?: string; center?: boolean; oneRow?: boolean }
+const { items, height = '46vh', center = false, oneRow = false } = Astro.props;
 const cards = await Promise.all(
-  items.map(async (it) => ({
-    ...it,
-    src: it.cover.photo
-      ? (await getImage({ src: it.cover.photo.src, width: columns <= 2 ? 1400 : 1000, format: 'webp', quality: 82 })).src
-      : it.cover.poster,
-  })),
+  items.map(async (it) => {
+    if (it.cover.photo) {
+      const { width, height: h } = it.cover.photo.src;
+      const img = await getImage({ src: it.cover.photo.src, width: Math.min(1400, width), format: 'webp', quality: 82 });
+      return { ...it, src: img.src, ratio: width / h };
+    }
+    const size = imageSize(it.cover.poster);
+    return { ...it, src: it.cover.poster, ratio: size ? size.width / size.height : 16 / 9 };
+  }),
 );
 ---
 
-<nav class:list={['doors', size]} style={`--cols:${columns};--pcols:${phoneColumns};--ratio:${ratio}`}>
+<nav class:list={['doors', { center }]} style={`--h:${oneRow ? `min(${height}, calc((100vw - 2 * var(--pad) - ${(cards.length - 1) * 90}px) / ${cards.reduce((s, c) => s + c.ratio, 0).toFixed(3)}))` : height}`}>
   {cards.map((c, i) => (
-    <a class="door" href={c.href}>
-      <span class="pic">{c.src && <img src={c.src} alt="" loading={i < 6 ? 'eager' : 'lazy'} decoding="async" />}</span>
-      <span class="name">{c.title}</span>
+    <a class="door" href={c.href} style={`--r:${c.ratio.toFixed(4)}`}>
+      <span class="pic">{c.src && <img class="fade" src={c.src} alt="" loading={i < 6 ? 'eager' : 'lazy'} decoding="async" />}</span>
+      <span class="cap"><span>{c.title}</span>{c.note && <span class="muted">{c.note}</span>}</span>
     </a>
   ))}
 </nav>
 
 <style>
-  .doors { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 28px clamp(12px, 1.4vw, 22px); }
-  .door { display: block; }
-  .pic { display: block; aspect-ratio: var(--ratio); overflow: hidden; background: var(--bg-soft); }
-  .big .pic { max-height: calc(100vh - 210px); width: 100%; }
-  .pic img { width: 100%; height: 100%; object-fit: cover; transition: transform 1.2s var(--slow), filter .6s; filter: brightness(.92); }
-  .door:hover .pic img, .door:focus-visible .pic img { transform: scale(1.02); filter: none; }
-  .name { display: block; margin-top: 10px; font-size: 21px; }
-  .big .name { font-size: clamp(26px, 2.6vw, 38px); margin-top: 12px; }
-  .door:hover .name { color: var(--muted); }
+  .doors { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: clamp(36px, 5vw, 90px) clamp(28px, 4.5vw, 80px); padding: clamp(24px, 6vh, 80px) 0 clamp(10px, 3vh, 40px); }
+  .doors.center { min-height: calc(100vh - 180px); align-content: center; padding-top: 0; }
+  .door { display: block; width: calc(var(--h) * var(--r)); max-width: 100%; }
+  .pic { display: block; aspect-ratio: var(--r); overflow: hidden; background: #f3f3f1; }
+  .pic img { width: 100%; height: 100%; object-fit: cover; transition: transform 1.4s var(--slow); }
+  .door:hover .pic img { transform: scale(1.015); }
+  .door:hover { color: inherit; }
+  .cap { display: flex; justify-content: space-between; gap: 12px; margin-top: 10px; }
+  .door:hover .cap span:first-child { border-bottom: 1px solid currentColor; }
   @media (max-width: 700px) {
-    .doors { grid-template-columns: repeat(var(--pcols), minmax(0, 1fr)); gap: 20px 10px; }
-    .big { grid-template-columns: 1fr; }
-    .big .pic { aspect-ratio: 4 / 3; max-height: none; }
-    .name { font-size: 18px; margin-top: 6px; }
-    .big .name { font-size: 26px; }
+    .doors, .doors.center { flex-direction: column; align-items: stretch; gap: 40px; min-height: 0; padding-top: 16px; }
+    .door { width: 100%; }
+    .pic { width: min(100%, calc(62vh * var(--r))); }
   }
 </style>
