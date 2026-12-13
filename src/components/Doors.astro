@@ -13,7 +13,7 @@ const cards = await Promise.all(
   items.map(async (it) => {
     if (it.cover.photo) {
       const { width, height: h } = it.cover.photo.src;
-      const img = await getImage({ src: it.cover.photo.src, width: Math.min(1400, width), format: 'webp', quality: 82 });
+      const img = await getImage({ src: it.cover.photo.src, width: Math.min(960, width), format: 'webp', quality: 76 });
       return { ...it, src: img.src, ratio: width / h };
     }
     const size = imageSize(it.cover.poster);
