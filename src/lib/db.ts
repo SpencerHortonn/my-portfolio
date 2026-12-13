@@ -1,4 +1,5 @@
 import { Pool } from 'pg';
+import deliveryShopSql from './migrations/005_delivery_shop.sql?raw';
 
 // Reuse a single pool across warm serverless invocations.
 declare global {
@@ -40,8 +41,33 @@ function getPool(): Pool {
   return globalThis.__pgPool;
 }
 
+// Newer tables (client delivery, shop orders) set themselves up: the first query
+// of each server start checks they exist and, only if missing, runs the additive
+// migration in src/lib/migrations/005_delivery_shop.sql. Existing data is untouched.
+let schemaReady: Promise<void> | null = null;
+function ensureSchema(pool: Pool): Promise<void> {
+  if (!schemaReady) {
+    schemaReady = (async () => {
+      const { rows } = await pool.query(
+        `select to_regclass('public.shop_orders') is not null and to_regclass('public.gallery_events') is not null
+           and exists (select 1 from information_schema.columns where table_name = 'shop_products' and column_name = 'file_key') as ok`,
+      );
+      if (rows[0]?.ok) return;
+      const statements = deliveryShopSql
+        .split('\n').filter((l) => !l.trim().startsWith('--')).join('\n')
+        .split(';').map((x) => x.trim()).filter(Boolean);
+      for (const stmt of statements) await pool.query(stmt);
+    })().catch((err) => {
+      schemaReady = null;
+      throw err;
+    });
+  }
+  return schemaReady;
+}
+
 export async function query<T = any>(text: string, params: any[] = []): Promise<T[]> {
   const pool = getPool();
+  await ensureSchema(pool);
   const res = await pool.query(text, params);
   return res.rows as T[];
 }
