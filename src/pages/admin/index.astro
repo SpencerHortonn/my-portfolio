@@ -2,37 +2,26 @@
 import AdminLayout from '../../layouts/AdminLayout.astro';
 import { ADMIN_COOKIE_NAME, verifySessionToken } from '../../lib/auth';
 
-const token = Astro.cookies.get(ADMIN_COOKIE_NAME)?.value;
-if (verifySessionToken(token)) {
+if (verifySessionToken(Astro.cookies.get(ADMIN_COOKIE_NAME)?.value)) {
   return Astro.redirect('/admin/dashboard');
 }
-
 const hasError = Astro.url.searchParams.get('error') === '1';
 ---
 
 <AdminLayout title="Sign in" showNav={false}>
-  <div class="max-w-sm mx-auto mt-16">
-    <p class="font-sans text-xs tracking-[0.25em] uppercase text-f-gray mb-4 text-center">Admin</p>
-    <h1 class="font-serif text-3xl font-light text-f-ink-deep mb-8 text-center">Enter password</h1>
-
-    <form method="POST" action="/api/admin/login" class="flex flex-col gap-4">
-      <div>
-        <label for="password" class="admin-label">Password</label>
-        <input
-          id="password"
-          name="password"
-          type="password"
-          required
-          autofocus
-          class="admin-input"
-        />
-      </div>
-
-      {hasError && (
-        <p class="text-sm text-red-800">Wrong password. Try again.</p>
-      )}
-
-      <button type="submit" class="admin-btn w-full">Enter</button>
+  <div class="login">
+    <p><a href="/">Spencer Lane</a> <span class="a-area">Admin</span></p>
+    <form method="POST" action="/api/admin/login">
+      <label for="password" class="admin-label">Password</label>
+      <input id="password" name="password" type="password" required autofocus autocomplete="current-password" class="admin-input" />
+      {hasError && <p class="err">Wrong password. Try again.</p>}
+      <button type="submit" class="admin-btn">Enter</button>
     </form>
   </div>
 </AdminLayout>
+
+<style>
+  .login { min-height: 70vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; }
+  form { width: min(280px, 80vw); display: grid; gap: 10px; }
+  .err { color: #a23; margin: 0; }
+</style>

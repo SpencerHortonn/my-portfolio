@@ -25,10 +25,7 @@ const editingPrice = editing ? (editing.price_cents / 100).toFixed(2) : '';
     <a href="/shop" target="_blank" class="font-sans text-xs text-f-gray hover:text-f-ink underline">View live page →</a>
   </div>
 
-  <p class="font-sans text-sm text-f-gray mb-8 max-w-2xl">
-    Checkout isn't wired up yet — products marked <strong>Active</strong> show on the shop page with a
-    "Notify me" button. Fill in <code>Stripe price ID</code> whenever you're ready to flip on real payments.
-  </p>
+  <p class="font-sans text-sm text-f-gray mb-8 max-w-2xl">Products marked <strong>Active</strong> with a price and a file show on <code>/shop</code> with a Buy button. Buyers pay on Stripe's checkout page and get a private download link right away.</p>
 
   <!-- ── Add / edit form ── -->
   <section class="border border-f-border bg-f-paper-warm p-6 mb-10">

@@ -20,6 +20,11 @@ export const onRequest = defineMiddleware(async (context, next) => {
   const { pathname } = context.url;
   const isAdminArea = pathname.startsWith('/admin') || pathname.startsWith('/api/admin');
 
+  // Old editors for content that now lives in content/ (see README) — retired.
+  if (/^\/admin\/(portfolio|testimonials|ugc|work-with-me|settings)\/?$/.test(pathname)) {
+    return context.redirect('/admin/dashboard');
+  }
+
   if (isAdminArea && !PUBLIC_ADMIN_PATHS.has(pathname)) {
     const token = context.cookies.get(ADMIN_COOKIE_NAME)?.value;
     const authed = verifySessionToken(token);
