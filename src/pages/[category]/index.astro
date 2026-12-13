@@ -1,0 +1,91 @@
+---
+// A work tab (Sports, Commercial, UGC, Gallery): an index of projects.
+// Hover a name to see it; click to open. A tab with one project opens it directly.
+import { getImage } from 'astro:assets';
+import Site from '../../layouts/Site.astro';
+import Collection from '../../components/Collection.astro';
+import { categoryBySlug, collectionsFor, SITE } from '../../lib/content';
+
+const category = categoryBySlug(Astro.params.category);
+if (!category) return new Response('Not found', { status: 404 });
+const collections = collectionsFor(category.slug);
+const single = collections.length === 1 ? collections[0] : undefined;
+const items = await Promise.all(
+  collections.map(async (c) => ({
+    ...c,
+    img: c.cover.photo
+      ? (await getImage({ src: c.cover.photo.src, width: 1400, format: 'webp', quality: 80 })).src
+      : c.cover.poster,
+  })),
+);
+---
+
+<Site title={category.title}>
+  {single && (
+    <div class="wrap">
+      <h1 class="title">{category.title}</h1>
+      <Collection collection={single} label={category.title} />
+    </div>
+  )}
+
+  {items.length > 1 && (
+    <div class="wrap index">
+      <ol class="names">
+        {items.map((c, i) => (
+          <li>
+            <a href={`/${category.slug}/${c.slug}`} data-i={i} class:list={[{ on: i === 0 }]}>
+              <span class="pic"><img src={c.img} alt="" loading={i < 3 ? 'eager' : 'lazy'} /></span>
+              <span class="name">{c.title}</span>
+            </a>
+          </li>
+        ))}
+      </ol>
+      <div class="stage" aria-hidden="true">
+        {items.map((c, i) => <img src={c.img} alt="" class:list={[{ on: i === 0 }]} data-i={i} loading={i < 3 ? 'eager' : 'lazy'} />)}
+      </div>
+    </div>
+  )}
+
+  {items.length === 0 && (
+    <p class="wrap empty">Nothing here yet. <a class="link" href={`mailto:${SITE.email}`}>Get in touch</a>.</p>
+  )}
+</Site>
+
+<script>
+  document.querySelectorAll<HTMLElement>('.index').forEach((root) => {
+    const links = [...root.querySelectorAll<HTMLAnchorElement>('.names a')];
+    const imgs = [...root.querySelectorAll<HTMLImageElement>('.stage img')];
+    const pick = (i: number) => {
+      links.forEach((a, n) => a.classList.toggle('on', n === i));
+      imgs.forEach((im, n) => { im.classList.toggle('on', n === i); if (n === i) im.loading = 'eager'; });
+    };
+    links.forEach((a, i) => {
+      a.addEventListener('mouseenter', () => pick(i));
+      a.addEventListener('focus', () => pick(i));
+    });
+  });
+</script>
+
+<style>
+  .title { font-size: 21px; padding: 8px 0 22px; color: var(--muted); }
+
+  .index { display: grid; grid-template-columns: minmax(260px, 1fr) minmax(0, 2.2fr); gap: clamp(24px, 4vw, 64px); align-items: start; padding-top: clamp(24px, 5vh, 64px); min-height: calc(100vh - 200px); }
+  .names { list-style: none; margin: 0; padding: 0; }
+  .names a { display: block; padding: 2px 0; }
+  .names .pic { display: none; }
+  .names .name { font-size: clamp(30px, 3.4vw, 50px); line-height: 1.2; color: var(--muted); transition: color .5s var(--slow); }
+  .names a.on .name, .names a:hover .name { color: var(--ink); }
+  .stage { position: sticky; top: 90px; aspect-ratio: 3 / 2; max-height: calc(100vh - 140px); overflow: hidden; background: var(--bg-soft); }
+  .stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 1.2s var(--slow); }
+  .stage img.on { opacity: 1; }
+
+  @media (max-width: 820px) {
+    .index { grid-template-columns: 1fr; padding-top: 8px; min-height: 0; }
+    .stage { display: none; }
+    .names { display: grid; gap: 26px; }
+    .names .pic { display: block; aspect-ratio: 3 / 2; overflow: hidden; background: var(--bg-soft); }
+    .names .pic img { width: 100%; height: 100%; object-fit: cover; }
+    .names .name { display: block; font-size: 24px; margin-top: 8px; color: var(--ink); }
+  }
+  .empty { color: var(--muted); padding-top: 40px; }
+</style>

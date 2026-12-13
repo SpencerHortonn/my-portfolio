@@ -2,7 +2,7 @@
 
 Photo & film portfolio for Spencer Lane (@spencerchicken). Built with Astro + Vercel.
 
-**Public site:** Home · Sports · Commercial · Film · Portraits · Street · Testimonials · About. Each work type has its own tab and gallery, so sports and commercial work never mix. Photos open in a full-screen lightbox (arrow keys or swipe). Videos play inline.
+**Public site:** Sports · Commercial · UGC · Gallery, plus Testimonials and Contact. Each tab is an index of projects (hover a name to preview it). Click a project to see its photos as a contact sheet; click any photo for the full-screen lightbox (arrow keys or swipe). The home page is a slow full-screen sequence of one frame from each project.
 
 ## Adding new work (no code)
 
@@ -12,49 +12,52 @@ Everything the public pages show lives in the **`content/`** folder:
 content/
   photos/
     sports/
-      01-texas-legends/        ← an album: shows as its own section on the Sports tab
+      01-texas-legends/          ← one project; shows as "Texas Legends"
       02-squadrons/
       03-legacy-vs-north-forney/
     commercial/
-      01-matador/  02-monterey-hostel/  03-on-set/
-    portraits/                 ← photos straight in a tab folder work too (no album heading)
-    street/
-  videos.json                  ← YouTube / Vimeo links or hosted video files
-  testimonials.json            ← client quotes
-  site.json                    ← name, contact, socials, about text, tab order + intros
+      02-monterey-hostel/  03-on-set/
+    ugc/
+      01-matador/
+    gallery/
+      01-portraits/
+  videos.json                    ← films (YouTube / Vimeo links or hosted files)
+  testimonials.json              ← client quotes
+  site.json                      ← name, contact, socials, about text, tab order
 ```
 
-**Add photos**
-1. Export JPGs (about 2000px on the long edge is plenty; the site makes smaller copies automatically).
-2. Drop them into the right folder, e.g. `content/photos/sports/04-tyler-legacy-homecoming/`.
-   - Albums show in folder order, so start names with `01-`, `02-`… to control the order. The number is hidden: `04-tyler-legacy-homecoming` shows as "Tyler Legacy Homecoming".
-   - Photos inside an album show in filename order.
-   - Optional: name a file like `01-game-winner.jpg` and "Game winner" becomes its alt text.
-3. Run `npm run dev` to check it, then commit and push. Vercel redeploys on its own.
+**Add photos to a project:** export JPGs (about 2000px on the long edge) and drop them into the project's folder. They show in filename order. To choose a project's cover picture, name that file `cover.jpg`.
 
-**Add a whole new tab:** create a new folder in `content/photos/` (e.g. `content/photos/events/`). It appears in the nav automatically. To give it a nicer title, an intro or a position in the menu, add it to `categories` in `content/site.json`.
+**Add a new project:** make a new folder inside a tab, e.g. `content/photos/sports/04-tyler-legacy-homecoming/`. The number sets the order and is hidden, so it shows as "Tyler Legacy Homecoming".
 
-**Add a video:** upload it to YouTube or Vimeo, or anywhere that gives you a direct .mp4 link. Then add an entry to `content/videos.json`:
+**Add a new tab:** make a new folder in `content/photos/` (e.g. `content/photos/events/`). It appears in the menu on its own. Add it to `categories` in `site.json` to set its order and title.
+
+**Add a film:** upload it to YouTube or Vimeo, or anywhere that gives a direct .mp4 link. Then add an entry to `content/videos.json`:
 
 ```json
 {
-  "title": "Texas Legends — Cinematic Edit",
-  "category": "sports",
-  "client": "Texas Legends",
+  "album": "Matador",
+  "title": "Matador — Cinematic UGC",
+  "category": "ugc",
   "description": "One sentence about the shoot.",
-  "youtube": "https://www.youtube.com/watch?v=XXXXXXXXXXX"
+  "youtube": "https://www.youtube.com/watch?v=XXXXXXXXXXX",
+  "vertical": true
 }
 ```
 
-Use `"vimeo": "https://vimeo.com/123456"` or `"video": "https://…/file.mp4"` instead of `youtube` if you need to. `"poster": "…jpg"` sets the cover image (YouTube covers are automatic). `category` must match a tab's folder name (`sports`, `commercial`, `film`, …).
+- `album` is the project it belongs to. If a photo folder has the same name (`01-matador` → "Matador"), the film shows on that project's page with its photos. Otherwise it becomes its own project.
+- `category` is the tab: `sports`, `commercial`, `ugc` or `gallery`.
+- Use `"vimeo": "…"` or `"video": "https://…/file.mp4"` instead of `youtube` if needed.
+- `"vertical": true` is for 9:16 phone-format videos.
+- `"poster": "/posters/name.jpg"` sets the cover. Put the image in `public/posters/`. YouTube covers are automatic.
 
-**Add a testimonial:** add `{ "quote": "…", "name": "…", "company": "…", "photo": "optional image URL" }` to `content/testimonials.json`. The first one in the list is also featured on the home page.
+**Add a testimonial:** add `{ "quote": "…", "name": "…", "company": "…" }` to `content/testimonials.json`.
 
-**Change the home hero photo:** set `homeHero` in `content/site.json` to a photo's path inside `content/photos/`, e.g. `"sports/02-squadrons/DSC01474.jpg"`.
+**Change the first picture on the home page:** set `homeHero` in `site.json` to a photo path inside `content/photos/`, e.g. `"sports/02-squadrons/DSC01474.jpg"`.
 
 > JSON tip: every entry except the last needs a comma after its closing `}`. If the site errors after an edit, a missing or extra comma is the usual reason.
 
-Old links keep working: `/portfolio` and the old case-study pages redirect to `/commercial`, and `/work-with-me` redirects to the About page's contact section. Shop, UGC and the `/admin` panel are unchanged and still run from the database, but the admin's Portfolio and Testimonials screens no longer drive the public pages. The `content/` folder does.
+Old links keep working: `/portfolio` and the old case-study pages redirect to `/commercial`, and `/work-with-me` goes to Contact. The old database-driven `/ugc` page has been replaced by the UGC tab. Shop and `/admin` are unchanged and still run from the database, but the admin's Portfolio, Testimonials and UGC screens no longer drive the public pages. The `content/` folder does.
 
 ---
 

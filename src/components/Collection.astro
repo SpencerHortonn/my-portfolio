@@ -1,0 +1,12 @@
+---
+// The contents of one album: its films and/or its photos.
+import PhotoGrid from './PhotoGrid.astro';
+import VideoGrid from './VideoGrid.astro';
+import type { Collection } from '../lib/content';
+
+interface Props { collection: Collection; label: string }
+const { collection, label } = Astro.props;
+---
+
+{collection.videos.length > 0 && <VideoGrid videos={collection.videos} />}
+{collection.photos.length > 0 && <PhotoGrid photos={collection.photos} label={label} />}

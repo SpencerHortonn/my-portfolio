@@ -1,7 +1,7 @@
 {
   "name": "Spencer Lane",
   "role": "Photo & Film",
-  "tagline": "Sports, commercial and cinematic work out of Tyler, Texas.",
+  "tagline": "Sports and commercial photography and film, from Tyler, Texas.",
   "location": "Tyler, TX",
   "email": "spencerhorton28@gmail.com",
   "phone": "(903) 521-6471",
@@ -19,28 +19,19 @@
   "categories": [
     {
       "slug": "sports",
-      "title": "Sports",
-      "intro": "G League basketball and Friday-night football."
+      "title": "Sports"
     },
     {
       "slug": "commercial",
-      "title": "Commercial",
-      "intro": "Brand films and product, hospitality and on-set photography."
+      "title": "Commercial"
     },
     {
-      "slug": "film",
-      "title": "Film",
-      "intro": "Short films and cinematic personal work."
+      "slug": "ugc",
+      "title": "UGC"
     },
     {
-      "slug": "portraits",
-      "title": "Portraits",
-      "intro": "People, in available light."
-    },
-    {
-      "slug": "street",
-      "title": "Street",
-      "intro": "Photo walks around Tyler — the Azalea District and beyond."
+      "slug": "gallery",
+      "title": "Gallery"
     }
   ]
 }

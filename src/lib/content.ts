@@ -23,6 +23,8 @@ export type Photo = {
 export type Album = { slug: string; title: string; photos: Photo[] };
 
 export type Video = {
+  /** project/album this video belongs to, e.g. "ONNO" or "Matador" (matches a photo folder of the same name) */
+  album?: string;
   title: string;
   category: string;
   client?: string;
@@ -31,6 +33,8 @@ export type Video = {
   vimeo?: string;
   video?: string;
   poster?: string;
+  /** true for 9:16 phone-format videos (UGC, reels) */
+  vertical?: boolean;
 };
 
 export type Testimonial = { quote: string; name: string; company?: string; photo?: string };
@@ -48,7 +52,7 @@ function altFromFilename(file: string): string {
   const base = file.replace(/\.[^.]+$/, '');
   // "03-tyler-legacy-vs-lindale" → "Tyler legacy vs lindale"; camera names → ""
   const words = base.replace(/^\d+[-_ ]*/, '').replace(/[-_]+/g, ' ').trim();
-  if (!words || /^(dsc|img|dji|gopr|_mg|mvi)\s?\d+$/i.test(words)) return '';
+  if (!words || /^cover$/i.test(words) || /^(dsc|img|dji|gopr|_mg|mvi)\s?\d+$/i.test(words)) return '';
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
@@ -140,4 +144,56 @@ export function posterFor(v: Video): string | undefined {
   if (v.poster) return v.poster;
   const id = youtubeId(v.youtube);
   return id ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : undefined;
+}
+
+/**
+ * A "collection" is one thing you can pick inside a tab: an album folder
+ * (e.g. Sports → Texas Legends), the tab's films, or the tab's loose photos.
+ */
+export type Collection = {
+  /** URL part: /sports/texas-legends */
+  slug: string;
+  title: string;
+  photos: Photo[];
+  videos: Video[];
+  cover: { photo?: Photo; poster?: string };
+  count: string;
+};
+
+function countLabel(photos: number, videos: number) {
+  const parts = [];
+  if (videos) parts.push(`${videos} film${videos > 1 ? 's' : ''}`);
+  if (photos) parts.push(`${photos} photo${photos > 1 ? 's' : ''}`);
+  return parts.join(' · ');
+}
+
+function slugify(text: string) {
+  return text.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+}
+
+/**
+ * Every project in a tab is its own card. A project = a photo folder
+ * (content/photos/commercial/01-matador) and/or the videos whose "album"
+ * matches its name ("Matador"). Video-only projects come first, in
+ * videos.json order, then photo folders in folder order.
+ */
+export function collectionsFor(categorySlug: string): Collection[] {
+  const albums = albumsFor(categorySlug).map((a) => {
+    const title = a.title || 'Photographs';
+    const cover = a.photos.find((p) => /(^|\/)(\d+[-_ ]*)?cover\.[^/]+$/i.test(p.path)) ?? a.photos[0];
+    return { slug: slugify(title), title, photos: a.photos, videos: [] as Video[], cover: { photo: cover } as Collection['cover'], count: '' };
+  });
+  const videoOnly: typeof albums = [];
+  for (const v of videosFor(categorySlug)) {
+    const title = v.album || v.title;
+    const slug = slugify(title);
+    let c = albums.find((a) => a.slug === slug) ?? videoOnly.find((a) => a.slug === slug);
+    if (!c) {
+      c = { slug, title, photos: [], videos: [], cover: {}, count: '' };
+      videoOnly.push(c);
+    }
+    c.videos.push(v);
+    if (!c.cover.photo && !c.cover.poster) c.cover.poster = posterFor(v);
+  }
+  return [...videoOnly, ...albums].map((c) => ({ ...c, count: countLabel(c.photos.length, c.videos.length) }));
 }

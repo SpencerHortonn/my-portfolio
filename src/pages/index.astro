@@ -1,93 +1,75 @@
 ---
-import { Image } from 'astro:assets';
+// Home: a slow, full-screen sequence of frames, one from each project.
+import { getImage } from 'astro:assets';
 import Site from '../layouts/Site.astro';
-import { SITE, CATEGORIES, TESTIMONIALS, coverFor, photoByPath, photosFor, videosFor } from '../lib/content';
+import { SITE, CATEGORIES, photoByPath, collectionsFor } from '../lib/content';
 
-const hero = photoByPath(SITE.homeHero) ?? CATEGORIES.map((c) => photosFor(c.slug)[0]).find(Boolean);
-const cards = CATEGORIES.map((c) => {
-  const photos = photosFor(c.slug).length;
-  const videos = videosFor(c.slug).length;
-  const parts = [videos && `${videos} film${videos > 1 ? 's' : ''}`, photos && `${photos} photo${photos > 1 ? 's' : ''}`].filter(Boolean);
-  return { ...c, cover: coverFor(c.slug), count: parts.join(' · ') || 'Coming soon' };
-});
-const featured = TESTIMONIALS[0];
+type Slide = { src: string; title: string; href: string };
+const slides: Slide[] = [];
+const seen = new Set<string>();
+const hero = photoByPath(SITE.homeHero);
+
+for (const c of CATEGORIES) {
+  for (const col of collectionsFor(c.slug)) {
+    const photo = col.cover.photo;
+    const href = `/${c.slug}/${col.slug}`;
+    if (photo && !seen.has(photo.path)) {
+      seen.add(photo.path);
+      const img = await getImage({ src: photo.src, width: Math.min(2000, photo.src.width), format: 'webp', quality: 82 });
+      slides.push({ src: img.src, title: col.title, href });
+    } else if (!photo && col.cover.poster) {
+      slides.push({ src: col.cover.poster, title: col.title, href });
+    }
+  }
+}
+if (hero) {
+  const img = await getImage({ src: hero.src, width: Math.min(2000, hero.src.width), format: 'webp', quality: 82 });
+  const cat = hero.path.split('/')[0];
+  const owner = collectionsFor(cat).find((c) => c.photos.some((p) => p.path === hero.path));
+  slides.unshift({ src: img.src, title: owner?.title ?? '', href: owner ? `/${cat}/${owner.slug}` : '/' });
+}
 ---
 
 <Site>
-  <section class="hero">
-    {hero && (
-      <Image src={hero.src} alt="" widths={[800, 1400, 2000]} sizes="100vw" format="webp" quality={80} loading="eager" class="hero-img" />
-    )}
-    <div class="hero-shade"></div>
-    <div class="wrap hero-text">
-      <div class="eyebrow light">{SITE.location}</div>
-      <h1>{SITE.name}</h1>
-      <p>{SITE.tagline}</p>
-    </div>
-  </section>
-
-  <section class="wrap">
-    <div class="eyebrow section-title">Work</div>
-    <div class="cards">
-      {cards.map((c) => (
-        <a class="card" href={`/${c.slug}`}>
-          <div class="cover">
-            {c.cover.photo ? (
-              <Image src={c.cover.photo.src} alt="" widths={[480, 800]} sizes="(max-width: 700px) 100vw, 33vw" format="webp" quality={75} />
-            ) : c.cover.poster ? (
-              <img src={c.cover.poster} alt="" loading="lazy" />
-            ) : (
-              <div class="cover-empty">{c.title}</div>
-            )}
-          </div>
-          <div class="card-meta">
-            <h2>{c.title}</h2>
-            <span class="muted small">{c.count}</span>
-          </div>
-        </a>
-      ))}
-    </div>
-  </section>
-
-  {featured && (
-    <section class="wrap featured">
-      <div class="eyebrow">Testimonial</div>
-      <blockquote>“{featured.quote.length > 260 ? featured.quote.slice(0, featured.quote.lastIndexOf(' ', 260)) + '…' : featured.quote}”</blockquote>
-      <div class="who"><strong>{featured.name}</strong>{featured.company && <span class="muted"> — {featured.company}</span>}</div>
-      <a class="button" href="/testimonials">Read all</a>
-    </section>
-  )}
-
-  <section class="wrap contact-strip">
-    <h2>Have a game, a brand or a story to shoot?</h2>
-    <a class="button" href="/about#contact">Get in touch</a>
+  <section class="reel" aria-label="Selected work">
+    {slides.map((s, i) => (
+      <figure class:list={['slide', { on: i === 0 }]} data-i={i}>
+        <img src={s.src} alt="" loading={i < 2 ? 'eager' : 'lazy'} decoding="async" />
+      </figure>
+    ))}
+    <a class="caption" href={slides[0]?.href}>{slides[0]?.title}</a>
   </section>
 </Site>
 
+<script define:vars={{ slides }}>
+  const figs = [...document.querySelectorAll('.reel .slide')];
+  const cap = document.querySelector('.reel .caption');
+  let i = 0;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const show = (n) => {
+    figs[i].classList.remove('on');
+    i = (n + figs.length) % figs.length;
+    const img = figs[i].querySelector('img');
+    img.loading = 'eager';
+    figs[i].classList.add('on');
+    cap.textContent = slides[i].title;
+    cap.href = slides[i].href;
+  };
+  if (figs.length > 1 && !still) setInterval(() => show(i + 1), 6500);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight') show(i + 1);
+    if (e.key === 'ArrowLeft') show(i - 1);
+  });
+</script>
+
 <style>
-  .hero { position: relative; height: min(78vh, 820px); min-height: 420px; overflow: hidden; background: #222; }
-  .hero :global(.hero-img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-  .hero-shade { position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,.55), rgba(0,0,0,0) 55%); }
-  .hero-text { position: absolute; left: 0; right: 0; bottom: clamp(28px, 5vw, 64px); color: #fff; }
-  .hero-text h1 { font-size: clamp(40px, 7vw, 96px); font-weight: 600; letter-spacing: -.03em; line-height: 1; margin-top: 8px; }
-  .hero-text p { margin-top: 12px; font-size: clamp(16px, 1.5vw, 19px); max-width: 44ch; opacity: .9; }
-  .eyebrow.light { color: rgba(255,255,255,.8); }
-
-  .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(20px, 2.4vw, 32px) var(--gap); }
-  @media (max-width: 1000px) { .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  @media (max-width: 560px) { .cards { grid-template-columns: 1fr; } }
-  .cover { aspect-ratio: 4 / 5; overflow: hidden; background: #ecebe6; }
-  .cover :global(img), .cover img { width: 100%; height: 100%; object-fit: cover; transition: transform .6s ease; }
-  .card:hover .cover :global(img) { transform: scale(1.03); }
-  .cover-empty { height: 100%; display: flex; align-items: center; justify-content: center; font-size: 12px; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); border: 1px solid var(--line); }
-  .card-meta { display: flex; justify-content: space-between; align-items: baseline; padding-top: 12px; gap: 12px; }
-  .card-meta h2 { font-size: 18px; font-weight: 600; letter-spacing: -.01em; }
-
-  .featured { margin-top: clamp(64px, 9vw, 120px); }
-  .featured > * { max-width: 900px; }
-  .featured blockquote { font-size: clamp(20px, 2.4vw, 30px); line-height: 1.4; letter-spacing: -.015em; margin: 16px 0 18px; }
-  .featured .who { font-size: 14px; margin-bottom: 24px; }
-
-  .contact-strip { margin-top: clamp(64px, 9vw, 120px); padding-top: clamp(32px, 4vw, 48px); border-top: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap; }
-  .contact-strip h2 { font-size: clamp(22px, 2.6vw, 34px); font-weight: 600; letter-spacing: -.02em; max-width: 22ch; line-height: 1.15; }
+  .reel { position: relative; height: 100vh; height: 100svh; overflow: hidden; background: #0b0a09; }
+  .slide { position: absolute; inset: 0; margin: 0; opacity: 0; transition: opacity 2.4s var(--slow); }
+  .slide.on { opacity: 1; }
+  .slide img { width: 100%; height: 100%; object-fit: cover; transform: scale(1.08); transition: transform 9s linear; }
+  .slide.on img { transform: scale(1); }
+  .reel::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(8, 7, 6, .5)); }
+  .caption { position: absolute; left: var(--pad); bottom: 26px; z-index: 2; font-size: 18px; color: rgba(228, 220, 205, .85); transition: color .3s; }
+  .caption:hover { color: #fff; }
+  @media (prefers-reduced-motion: reduce) { .slide img, .slide.on img { transform: none; transition: none; } }
 </style>

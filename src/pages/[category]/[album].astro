@@ -1,0 +1,39 @@
+---
+// One project inside a tab, e.g. /sports/texas-legends or /ugc/onno.
+import Site from '../../layouts/Site.astro';
+import Collection from '../../components/Collection.astro';
+import { categoryBySlug, collectionsFor } from '../../lib/content';
+
+const category = categoryBySlug(Astro.params.category);
+const collections = category ? collectionsFor(category.slug) : [];
+const index = collections.findIndex((c) => c.slug === Astro.params.album);
+if (!category || index < 0) return new Response('Not found', { status: 404 });
+const collection = collections[index];
+---
+
+<Site title={`${collection.title} — ${category.title}`}>
+  <div class="wrap">
+    <header class="head">
+      <h1><a href={`/${category.slug}`}>{category.title}</a> <span class="sep">/</span> {collection.title}</h1>
+      {collections.length > 1 && (
+        <nav class="others" aria-label={`Other ${category.title} projects`}>
+          {collections.map((c) => (
+            <a href={`/${category.slug}/${c.slug}`} aria-current={c.slug === collection.slug ? 'page' : undefined}>{c.title}</a>
+          ))}
+        </nav>
+      )}
+    </header>
+    <Collection collection={collection} label={collection.title} />
+  </div>
+</Site>
+
+<style>
+  .head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px 32px; flex-wrap: wrap; padding: 8px 0 24px; }
+  .head h1 { font-size: 21px; }
+  .head h1 a { color: var(--muted); }
+  .head h1 a:hover { color: var(--ink); }
+  .sep { color: var(--muted); margin: 0 .2em; }
+  .others { display: flex; flex-wrap: wrap; gap: 4px 20px; font-size: 17px; }
+  .others a { color: var(--muted); }
+  .others a:hover, .others a[aria-current='page'] { color: var(--ink); }
+</style>
