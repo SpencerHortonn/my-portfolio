@@ -1,6 +1,6 @@
 ---
 // A project's photos as a quiet index: small pictures at their real shapes.
-// Click one to view it full size on white (click left/right half, arrow keys or swipe; Esc closes).
+// Click one to view it full size on white (click left/right half, arrow keys or swipe; ✕, Esc, swipe down or Back closes).
 import { getImage } from 'astro:assets';
 import type { Photo } from '../lib/content';
 
@@ -40,6 +40,7 @@ const items = await Promise.all(
 </dialog>
 
 <script>
+  import { setupViewer } from '../lib/viewer';
   document.querySelectorAll<HTMLElement>('[data-gallery]').forEach((grid) => {
     const dialog = grid.nextElementSibling as HTMLDialogElement;
     const img = dialog.querySelector<HTMLImageElement>('.v-img')!;
@@ -60,25 +61,19 @@ const items = await Promise.all(
       new Image().src = nextLink.dataset.full!;
     };
 
+    const viewer = setupViewer(dialog, (d) => show(index + d));
     links.forEach((a, i) =>
       a.addEventListener('click', (e) => {
         e.preventDefault();
         show(i);
-        dialog.showModal();
+        viewer.open();
       }),
     );
-    dialog.querySelector('.v-close')!.addEventListener('click', () => dialog.close());
     dialog.querySelector('.v-prev')!.addEventListener('click', () => show(index - 1));
     dialog.querySelector('.v-next')!.addEventListener('click', () => show(index + 1));
     dialog.addEventListener('keydown', (e) => {
       if (e.key === 'ArrowRight') show(index + 1);
       if (e.key === 'ArrowLeft') show(index - 1);
-    });
-    let startX = 0;
-    dialog.addEventListener('touchstart', (e) => (startX = e.touches[0].clientX), { passive: true });
-    dialog.addEventListener('touchend', (e) => {
-      const dx = e.changedTouches[0].clientX - startX;
-      if (Math.abs(dx) > 40) show(index + (dx < 0 ? 1 : -1));
     });
   });
 </script>

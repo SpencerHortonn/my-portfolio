@@ -111,6 +111,7 @@ const base = `/api/delivery/${gallery.slug}`;
 
 <script>
   import { downloadZip } from 'client-zip';
+  import { setupViewer } from '../../lib/viewer';
 
   const grid = document.querySelector<HTMLElement>('.delivery .grid');
   if (grid) {
@@ -171,19 +172,16 @@ const base = `/api/delivery/${gallery.slug}`;
       if (next) new Image().src = next.dataset.preview!;
     }
     const step = (d: number) => { const list = visible(); if (!current || !list.length) return; show(list[(list.indexOf(current) + d + list.length) % list.length]); };
-    tiles.forEach((t) => t.querySelector('.open')!.addEventListener('click', () => { show(t); dialog.showModal(); }));
+    const viewer = setupViewer(dialog, (d) => step(d));
+    tiles.forEach((t) => t.querySelector('.open')!.addEventListener('click', () => { show(t); viewer.open(); }));
     dialog.querySelector('.v-prev')!.addEventListener('click', () => step(-1));
     dialog.querySelector('.v-next')!.addEventListener('click', () => step(1));
-    dialog.querySelector('.v-close')!.addEventListener('click', () => dialog.close());
     vHeart.addEventListener('click', () => current && toggleFav(current));
     addEventListener('keydown', (e) => {
       if (!dialog.open) return;
       if (e.key === 'ArrowRight') step(1);
       if (e.key === 'ArrowLeft') step(-1);
     });
-    let x0 = 0;
-    dialog.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; }, { passive: true });
-    dialog.addEventListener('touchend', (e) => { const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 50) step(dx < 0 ? 1 : -1); });
 
     // ── download all ──
     // Chrome/Edge on a computer: one .zip streamed straight to disk (no size limit).
