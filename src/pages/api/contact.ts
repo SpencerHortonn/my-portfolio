@@ -12,6 +12,8 @@ export const POST: APIRoute = async ({ request }) => {
   let message = '';
   try {
     const body = await request.json();
+    // Hidden field only bots fill in: pretend it worked, save nothing.
+    if (String(body?.website || '').trim()) return new Response(JSON.stringify({ ok: true }), { status: 200 });
     name = String(body?.name || '').trim();
     email = String(body?.email || '').trim().toLowerCase();
     message = String(body?.message || '').trim();

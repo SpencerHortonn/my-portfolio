@@ -14,9 +14,66 @@ import { SITE } from '../lib/content';
         {SITE.phone && <a href={`tel:${SITE.phone.replace(/[^\d+]/g, '')}`}>{SITE.phone}</a>}
         <span class="muted">{SITE.location.replace('TX', 'Texas')}</span>
       </div>
+
+      <form class="ask" id="ask" novalidate>
+        <p class="muted lead">Or send a note here.</p>
+        <label>Name<input name="name" autocomplete="name" required /></label>
+        <label>Email<input name="email" type="email" autocomplete="email" required /></label>
+        <label>What for
+          <select name="kind">
+            <option value="">Choose one</option>
+            <option>Sports</option>
+            <option>Commercial</option>
+            <option>Portraits</option>
+            <option>Video</option>
+            <option>UGC</option>
+            <option>Something else</option>
+          </select>
+        </label>
+        <label>Message<textarea name="message" rows="5" required placeholder="Dates, place, what you have in mind"></textarea></label>
+        <label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off" /></label>
+        <div class="send">
+          <button type="submit">Send</button>
+          <span class="status muted" role="status"></span>
+        </div>
+      </form>
     </div>
   </div>
 </Site>
+
+<script>
+  const form = document.getElementById('ask') as HTMLFormElement;
+  const status = form.querySelector<HTMLElement>('.status')!;
+  const button = form.querySelector<HTMLButtonElement>('button')!;
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = new FormData(form);
+    const name = String(f.get('name') || '').trim();
+    const email = String(f.get('email') || '').trim();
+    const body = String(f.get('message') || '').trim();
+    const kind = String(f.get('kind') || '');
+    if (!name || !body || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      status.textContent = 'Add your name, a real email and a message.';
+      return;
+    }
+    button.disabled = true;
+    status.textContent = 'Sending…';
+    try {
+      const res = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, email, website: f.get('website'), message: kind ? `${kind}\n\n${body}` : body }),
+      });
+      if (!res.ok) throw new Error();
+      form.reset();
+      status.textContent = 'Sent — thank you. I’ll get back to you soon.';
+    } catch {
+      status.textContent = 'That didn’t go through. Email me instead?';
+    } finally {
+      button.disabled = false;
+    }
+  });
+</script>
 
 <style>
   .page { display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 520px); justify-content: center; gap: clamp(32px, 6vw, 110px); align-items: end; padding-top: clamp(24px, 8vh, 100px); }
@@ -24,5 +81,16 @@ import { SITE } from '../lib/content';
   .text { font-size: 15px; line-height: 1.6; }
   .text p { margin-bottom: 1em; }
   .contact { display: flex; flex-direction: column; gap: 2px; margin-top: 32px; }
+  .ask { display: grid; gap: 14px; margin-top: 48px; font-size: 13px; }
+  .ask .lead { margin: 0; }
+  .ask label { display: grid; gap: 4px; color: var(--muted); }
+  .ask input, .ask select, .ask textarea { font: inherit; font-size: 16px; color: #111; background: #fff; border: 0; border-bottom: 1px solid #d6d6d2; border-radius: 0; padding: 6px 0; width: 100%; -webkit-appearance: none; appearance: none; }
+  .ask select { cursor: pointer; padding-right: 20px; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23111' stroke-width='1.2'/%3E%3C/svg%3E") no-repeat right 4px center; }
+  .ask textarea { resize: vertical; }
+  .ask input:focus, .ask select:focus, .ask textarea:focus { outline: none; border-bottom-color: #111; }
+  .ask .hp { position: absolute; left: -9999px; }
+  .send { display: flex; align-items: center; gap: 16px; margin-top: 6px; }
+  .send button { font: inherit; background: #111; color: #fff; border: 0; padding: 10px 22px; cursor: pointer; }
+  .send button:disabled { opacity: .5; }
   @media (max-width: 700px) { .page { grid-template-columns: 1fr; } }
 </style>
