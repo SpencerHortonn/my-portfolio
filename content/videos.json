@@ -1,0 +1,50 @@
+[
+  {
+    "title": "ONNO — UGC Cinematic Shoot",
+    "category": "commercial",
+    "client": "ONNO",
+    "description": "A 40-second cinematic UGC ad for ONNO, an apparel brand based in Boulder, CO.",
+    "video": "https://zdavsxwdtleauyux.public.blob.vercel-storage.com/portfolio-videos/1791321440697-ONNO%20Final%20%28no%20captions%29-GLvkZIVhQ6qOEetVaSjqRyMNlZpCJp.mov",
+    "poster": "https://zdavsxwdtleauyux.public.blob.vercel-storage.com/portfolio/1791321631847-images-qDn6z5bGJHrLk3uDeeS0KclNkzJc6K.jpeg"
+  },
+  {
+    "title": "Chick-fil-A IMPACT — Community Service",
+    "category": "commercial",
+    "client": "Chick-fil-A",
+    "description": "A two-minute cinematic film documenting a day of community service in Lindale, TX, with a testimony interview from a local high school student.",
+    "video": "https://zdavsxwdtleauyux.public.blob.vercel-storage.com/portfolio-videos/1785246831935-Video%20by%20spencerlanemedia%20%5BDWcCt9qDgQI%5D-Wg1u7omq0Ip2wRqtHzr8Rig4OfUxPv.mp4",
+    "poster": "https://zdavsxwdtleauyux.public.blob.vercel-storage.com/portfolio/1785246907803-images-YlMHrUTIoGlAnk5keqmOZcCqF92P8W.png"
+  },
+  {
+    "title": "Java Haus — Cinematic Promo",
+    "category": "commercial",
+    "client": "Java Haus",
+    "description": "A short cinematic promo shot in under an hour for a coffee shop in Woodland Park, CO.",
+    "video": "https://zdavsxwdtleauyux.public.blob.vercel-storage.com/portfolio-videos/1789584114213-Java%20Haus%20-z1UjNvTaE8iebQt5w6h7hUqzMRWELk.mov",
+    "poster": "https://zdavsxwdtleauyux.public.blob.vercel-storage.com/portfolio/1789584177918-images%20%281%29-FMQtHMzFTqT24jMavfZcJjaCHdYWQ5.png"
+  },
+  {
+    "title": "Green Acres Young Adults × Worship Night",
+    "category": "commercial",
+    "client": "Green Acres Baptist Church",
+    "description": "A short cinematic piece for the Green Acres Baptist Church young adult ministry.",
+    "video": "https://zdavsxwdtleauyux.public.blob.vercel-storage.com/portfolio-videos/1785243993085-YA%20landon%20worshp%20night-lRfbCSYZRXxl2608PnN6Ikl2D2p06M.MOV",
+    "poster": "https://zdavsxwdtleauyux.public.blob.vercel-storage.com/portfolio/1785243906264-maxresdefault.jpg"
+  },
+  {
+    "title": "A Short Film About Why I Am Going",
+    "category": "film",
+    "client": "Short film — 2026",
+    "description": "",
+    "youtube": "https://www.youtube.com/watch?v=qPr2DSbFXb0",
+    "poster": "/my%20video%20work/a%20short%20film%20about%20why%20I%20am%20going/thumbnail.jpg"
+  },
+  {
+    "title": "I Am a Mosaic of Everyone I've Ever Loved",
+    "category": "film",
+    "client": "Short film — 2025",
+    "description": "",
+    "youtube": "https://www.youtube.com/watch?v=eFJUvO7l91c",
+    "poster": "/my%20video%20work/I%20am%20a%20mosaic%20of%20everyone%20i've%20ever%20loved/thumbnail.jpg"
+  }
+]

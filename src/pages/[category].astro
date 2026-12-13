@@ -1,0 +1,72 @@
+---
+// One page per work category (Sports, Commercial, Film, ...). The list of tabs and
+// their intros live in content/site.json; photos come from content/photos/<slug>/
+// and videos from content/videos.json.
+import Site from '../layouts/Site.astro';
+import PhotoGrid from '../components/PhotoGrid.astro';
+import VideoGrid from '../components/VideoGrid.astro';
+import { categoryBySlug, albumsFor, videosFor, SITE } from '../lib/content';
+
+const category = categoryBySlug(Astro.params.category);
+if (!category) {
+  return new Response('Not found', { status: 404 });
+}
+const albums = albumsFor(category.slug);
+const photos = albums.flatMap((a) => a.photos);
+const named = albums.filter((a) => a.title);
+const videos = videosFor(category.slug);
+---
+
+<Site title={category.title} description={category.intro}>
+  <div class="wrap">
+    <header class="page-head">
+      <div class="eyebrow">Work</div>
+      <h1>{category.title}</h1>
+      {category.intro && <p>{category.intro}</p>}
+      {(named.length > 1 || (named.length > 0 && videos.length > 0)) && (
+        <nav class="jump" aria-label={`${category.title} sections`}>
+          {videos.length > 0 && <a href="#films">Films</a>}
+          {named.map((a) => <a href={`#${a.slug}`}>{a.title}</a>)}
+        </nav>
+      )}
+    </header>
+
+    {videos.length > 0 && (
+      <section id="films">
+        {photos.length > 0 && <h2 class="album-title">Films</h2>}
+        <VideoGrid videos={videos} />
+      </section>
+    )}
+
+    {albums.map((a, i) => (
+      <section id={a.slug || undefined} class="album">
+        {(a.title || videos.length > 0) && (
+          <h2 class="album-title">
+            {a.title || 'Stills'}
+            <span class="muted">{a.photos.length}</span>
+          </h2>
+        )}
+        <PhotoGrid photos={a.photos} label={a.title || category.title} />
+      </section>
+    ))}
+
+    {photos.length === 0 && videos.length === 0 && (
+      <div class="empty">
+        <p>New {category.title.toLowerCase()} work is on the way.</p>
+        <a class="button" href={`mailto:${SITE.email}`}>Book a shoot</a>
+      </div>
+    )}
+  </div>
+</Site>
+
+<style>
+  .jump { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
+  .jump a { font-size: 12px; letter-spacing: .1em; text-transform: uppercase; padding: 7px 14px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); transition: border-color .2s, color .2s; }
+  .jump a:hover { border-color: var(--ink); color: var(--ink); }
+  section { scroll-margin-top: 84px; }
+  .album + .album, #films + .album { margin-top: clamp(48px, 7vw, 88px); }
+  .album-title { display: flex; align-items: baseline; gap: 10px; font-size: clamp(20px, 2vw, 26px); font-weight: 600; letter-spacing: -.015em; margin-bottom: 18px; }
+  .album-title .muted { font-size: 13px; font-weight: 400; }
+  .empty { border: 1px solid var(--line); padding: clamp(48px, 10vw, 120px) 24px; text-align: center; color: var(--muted); }
+  .empty p { margin-bottom: 20px; font-size: 18px; }
+</style>

@@ -1,8 +1,64 @@
 # Spencer Lane — Portfolio
 
-Personal brand website for filmmaker, photographer, and short-form creator Spencer Lane (@spencerchicken). Built with Astro (SSR) + Tailwind CSS + Postgres, deployed on Vercel.
+Photo & film portfolio for Spencer Lane (@spencerchicken). Built with Astro + Vercel.
 
-The site is five pages — **Home**, **About**, **Portfolio** (case studies + testimonials), **Shop**, **Work With Me** — plus a password-gated **admin panel** at `/admin` where you edit everything without touching code or redeploying, including which nav tabs are visible.
+**Public site:** Home · Sports · Commercial · Film · Portraits · Street · Testimonials · About. Each work type has its own tab and gallery, so sports and commercial work never mix. Photos open in a full-screen lightbox (arrow keys or swipe). Videos play inline.
+
+## Adding new work (no code)
+
+Everything the public pages show lives in the **`content/`** folder:
+
+```
+content/
+  photos/
+    sports/
+      01-texas-legends/        ← an album: shows as its own section on the Sports tab
+      02-squadrons/
+      03-legacy-vs-north-forney/
+    commercial/
+      01-matador/  02-monterey-hostel/  03-on-set/
+    portraits/                 ← photos straight in a tab folder work too (no album heading)
+    street/
+  videos.json                  ← YouTube / Vimeo links or hosted video files
+  testimonials.json            ← client quotes
+  site.json                    ← name, contact, socials, about text, tab order + intros
+```
+
+**Add photos**
+1. Export JPGs (about 2000px on the long edge is plenty; the site makes smaller copies automatically).
+2. Drop them into the right folder, e.g. `content/photos/sports/04-tyler-legacy-homecoming/`.
+   - Albums show in folder order, so start names with `01-`, `02-`… to control the order. The number is hidden: `04-tyler-legacy-homecoming` shows as "Tyler Legacy Homecoming".
+   - Photos inside an album show in filename order.
+   - Optional: name a file like `01-game-winner.jpg` and "Game winner" becomes its alt text.
+3. Run `npm run dev` to check it, then commit and push. Vercel redeploys on its own.
+
+**Add a whole new tab:** create a new folder in `content/photos/` (e.g. `content/photos/events/`). It appears in the nav automatically. To give it a nicer title, an intro or a position in the menu, add it to `categories` in `content/site.json`.
+
+**Add a video:** upload it to YouTube or Vimeo, or anywhere that gives you a direct .mp4 link. Then add an entry to `content/videos.json`:
+
+```json
+{
+  "title": "Texas Legends — Cinematic Edit",
+  "category": "sports",
+  "client": "Texas Legends",
+  "description": "One sentence about the shoot.",
+  "youtube": "https://www.youtube.com/watch?v=XXXXXXXXXXX"
+}
+```
+
+Use `"vimeo": "https://vimeo.com/123456"` or `"video": "https://…/file.mp4"` instead of `youtube` if you need to. `"poster": "…jpg"` sets the cover image (YouTube covers are automatic). `category` must match a tab's folder name (`sports`, `commercial`, `film`, …).
+
+**Add a testimonial:** add `{ "quote": "…", "name": "…", "company": "…", "photo": "optional image URL" }` to `content/testimonials.json`. The first one in the list is also featured on the home page.
+
+**Change the home hero photo:** set `homeHero` in `content/site.json` to a photo's path inside `content/photos/`, e.g. `"sports/02-squadrons/DSC01474.jpg"`.
+
+> JSON tip: every entry except the last needs a comma after its closing `}`. If the site errors after an edit, a missing or extra comma is the usual reason.
+
+Old links keep working: `/portfolio` and the old case-study pages redirect to `/commercial`, and `/work-with-me` redirects to the About page's contact section. Shop, UGC and the `/admin` panel are unchanged and still run from the database, but the admin's Portfolio and Testimonials screens no longer drive the public pages. The `content/` folder does.
+
+---
+
+## Legacy: database-backed pages (Shop, UGC, admin)
 
 ## Run locally
 

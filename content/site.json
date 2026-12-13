@@ -1,0 +1,46 @@
+{
+  "name": "Spencer Lane",
+  "role": "Photo & Film",
+  "tagline": "Sports, commercial and cinematic work out of Tyler, Texas.",
+  "location": "Tyler, TX",
+  "email": "spencerhorton28@gmail.com",
+  "phone": "(903) 521-6471",
+  "socials": {
+    "Instagram": "https://www.instagram.com/spencerchicken",
+    "TikTok": "https://www.tiktok.com/@spencerchicken",
+    "YouTube": "https://www.youtube.com/@spencerchicken"
+  },
+  "homeHero": "sports/02-squadrons/DSC01474.jpg",
+  "aboutPhoto": "/image%20for%20about%20me.JPG",
+  "about": [
+    "I'm based in Tyler, Texas, and I've been making things with a camera long enough that it stopped feeling like a hobby and started feeling like the only thing that made sense. Films, photos, short-form content — I care about what a frame makes you feel, not how it performs.",
+    "I'm not interested in building a career that looks good on paper but costs everything else. I'd rather make work that means something and figure out the money as it comes than flip that around."
+  ],
+  "categories": [
+    {
+      "slug": "sports",
+      "title": "Sports",
+      "intro": "G League basketball and Friday-night football."
+    },
+    {
+      "slug": "commercial",
+      "title": "Commercial",
+      "intro": "Brand films and product, hospitality and on-set photography."
+    },
+    {
+      "slug": "film",
+      "title": "Film",
+      "intro": "Short films and cinematic personal work."
+    },
+    {
+      "slug": "portraits",
+      "title": "Portraits",
+      "intro": "People, in available light."
+    },
+    {
+      "slug": "street",
+      "title": "Street",
+      "intro": "Photo walks around Tyler — the Azalea District and beyond."
+    }
+  ]
+}

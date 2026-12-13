@@ -1,0 +1,75 @@
+---
+// Video cards. YouTube/Vimeo load their player only when clicked (keeps pages fast);
+// direct files (.mp4/.mov) use the browser's own player.
+import { type Video, posterFor, youtubeId, vimeoId } from '../lib/content';
+
+interface Props {
+  videos: Video[];
+}
+const { videos } = Astro.props;
+
+const items = videos.map((v) => {
+  const yt = youtubeId(v.youtube);
+  const vm = vimeoId(v.vimeo);
+  const embed = yt
+    ? `https://www.youtube-nocookie.com/embed/${yt}?autoplay=1&rel=0`
+    : vm
+      ? `https://player.vimeo.com/video/${vm}?autoplay=1`
+      : undefined;
+  return { ...v, embed, posterUrl: posterFor(v) };
+});
+---
+
+<div class="video-grid">
+  {items.map((v) => (
+    <article class="video-card">
+      <div class="frame">
+        {v.embed ? (
+          <button class="play" data-embed={v.embed} data-title={v.title} aria-label={`Play ${v.title}`}>
+            {v.posterUrl && <img src={v.posterUrl} alt="" loading="lazy" />}
+            <span class="play-icon" aria-hidden="true"></span>
+          </button>
+        ) : v.video ? (
+          <video controls playsinline preload="none" poster={v.posterUrl}>
+            <source src={v.video} />
+          </video>
+        ) : null}
+      </div>
+      <div class="meta">
+        <h3>{v.title}</h3>
+        {v.client && <div class="eyebrow">{v.client}</div>}
+        {v.description && <p class="muted">{v.description}</p>}
+      </div>
+    </article>
+  ))}
+</div>
+
+<script>
+  document.querySelectorAll<HTMLButtonElement>('.video-card .play').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const iframe = document.createElement('iframe');
+      iframe.src = btn.dataset.embed!;
+      iframe.title = btn.dataset.title || 'Video';
+      iframe.allow = 'autoplay; fullscreen; picture-in-picture; encrypted-media';
+      iframe.allowFullscreen = true;
+      btn.replaceWith(iframe);
+    });
+  });
+</script>
+
+<style>
+  .video-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(24px, 3vw, 40px) var(--gap); }
+  @media (max-width: 760px) { .video-grid { grid-template-columns: 1fr; } }
+  .frame { position: relative; aspect-ratio: 16 / 9; background: #111; overflow: hidden; }
+  .frame video, .frame :global(iframe), .play, .play img { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; object-fit: cover; }
+  .frame video { object-fit: contain; background: #000; }
+  .play { padding: 0; cursor: pointer; background: #111; }
+  .play img { transition: transform .5s ease, opacity .3s; }
+  .play:hover img { transform: scale(1.02); opacity: .9; }
+  .play-icon { position: absolute; left: 50%; top: 50%; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%; background: rgba(255, 255, 255, .92); }
+  .play-icon::after { content: ''; position: absolute; left: 26px; top: 21px; border-style: solid; border-width: 11px 0 11px 17px; border-color: transparent transparent transparent #111; }
+  .meta { padding-top: 14px; }
+  .meta h3 { font-size: 17px; font-weight: 600; letter-spacing: -.01em; }
+  .meta .eyebrow { margin-top: 2px; }
+  .meta p { margin-top: 8px; font-size: 15px; max-width: 60ch; }
+</style>
