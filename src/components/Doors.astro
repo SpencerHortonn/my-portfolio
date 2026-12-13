@@ -1,6 +1,7 @@
 ---
 // Pictures floating on white, each at its own shape, with a small caption underneath.
-// Used by the home pages and every tab.
+// Used by the home pages and every tab. With JavaScript on, the pictures are scattered
+// loosely across the screen (a new arrangement each visit), all visible without scrolling.
 import { getImage } from 'astro:assets';
 import type { Photo } from '../lib/content';
 import { imageSize } from '../lib/imageSize';
@@ -23,12 +24,87 @@ const cards = await Promise.all(
 
 <nav class:list={['doors', { center }]} style={`--h:${oneRow ? `min(${height}, calc((100vw - 2 * var(--pad) - ${(cards.length - 1) * 90}px) / ${cards.reduce((s, c) => s + c.ratio, 0).toFixed(3)}))` : height}`}>
   {cards.map((c, i) => (
-    <a class="door" href={c.href} style={`--r:${c.ratio.toFixed(4)}`}>
-      <span class="pic">{c.src && <img class="fade" src={c.src} alt="" loading={i < 6 ? 'eager' : 'lazy'} decoding="async" />}</span>
-      <span class="cap"><span>{c.title}</span>{c.note && <span class="muted">{c.note}</span>}</span>
+    <a class="door" href={c.href} style={`--r:${c.ratio.toFixed(4)}`} data-r={c.ratio.toFixed(4)}>
+      <span class="pic">{c.src && <img src={c.src} alt="" loading={i < 6 ? 'eager' : 'lazy'} decoding="async" />}</span>
+      <span class="cap"><span><span class="no muted"></span>{c.title}</span>{c.note && <span class="muted">{c.note}</span>}</span>
     </a>
   ))}
 </nav>
+
+<script>
+  // A loose, composed cluster: pictures at slightly different sizes, packed into one or
+  // two rows with small uneven gaps and staggered heights, like prints laid out on a
+  // table. Always fits the screen (phones included). New arrangement each visit.
+  const CAPTION = 26;
+  const rand = (a: number, b: number) => a + Math.random() * (b - a);
+  function scatter(root: HTMLElement) {
+    const doors = [...root.querySelectorAll<HTMLElement>('.door')].sort(() => Math.random() - 0.5);
+    const n = doors.length;
+    if (!n) return;
+    const phone = innerWidth < 700;
+    const top = root.getBoundingClientRect().top + scrollY;
+    const W = root.clientWidth;
+    const avail = Math.max(phone ? 420 : 380, innerHeight - top - (phone ? 120 : 96));
+    const perRow = phone ? (n <= 2 ? 1 : 2) : n <= 3 ? n : Math.ceil(n / 2);
+    const rowsOf: HTMLElement[][] = [];
+    for (let i = 0; i < n; i += perRow) rowsOf.push(doors.slice(i, i + perRow));
+    const rows = rowsOf.length;
+    const rowGap = phone ? 22 : 34;
+    const stagger = 0;
+    // base picture height so that all rows (plus stagger and captions) fit the space
+    let base = (avail - rowGap * (rows - 1)) / rows / (1 + stagger) - CAPTION;
+    base = Math.min(base, phone ? 340 : 520);
+    type Box = { d: HTMLElement; w: number; h: number; dy: number };
+    const gapX = phone ? 12 : 30;
+    const layout = rowsOf.map((row) => {
+      // one lead picture per row, the others smaller: a focal point, like a painting
+      const lead = Math.floor(Math.random() * row.length);
+      const boxes: Box[] = row.map((d, i) => {
+        const r = parseFloat(d.dataset.r || '1');
+        const h = base * (row.length === 1 || i === lead ? 1 : rand(0.6, 0.72));
+        return { d, w: h * r, h, dy: 0 };
+      });
+      const sumW = () => boxes.reduce((s, b) => s + b.w, 0) + gapX * (boxes.length - 1);
+      const maxW = W * (phone ? (row.length === 1 ? 0.8 : 1) : 0.9);
+      if (sumW() > maxW) {
+        const k = (maxW - gapX * (boxes.length - 1)) / boxes.reduce((s, b) => s + b.w, 0);
+        boxes.forEach((b) => { b.w *= k; b.h *= k; });
+      }
+      // the row hangs on one shared line: tops, centres or bottoms
+      const tallest = Math.max(...boxes.map((b) => b.h));
+      const align = ['top', 'middle', 'bottom'][Math.floor(Math.random() * 3)];
+      boxes.forEach((b) => { b.dy = align === 'top' ? 0 : align === 'bottom' ? tallest - b.h : (tallest - b.h) / 2; });
+      return { boxes, width: sumW(), height: tallest + CAPTION };
+    });
+    const total = layout.reduce((s, r) => s + r.height, 0) + rowGap * (rows - 1);
+    let y = phone ? 4 : Math.max(0, (avail - total) * 0.38);
+    let num = 1;
+    for (const row of layout) {
+      const slack = Math.max(0, W - row.width);
+      let x = slack / 2 + rand(-slack, slack) * (phone ? 0.45 : 0.18);
+      row.boxes.forEach((b, i) => {
+        if (i) x += gapX;
+        Object.assign(b.d.style, { left: `${x}px`, top: `${y + b.dy}px`, width: `${b.w}px` });
+        const no = b.d.querySelector<HTMLElement>('.no');
+        if (no) no.textContent = String(num++).padStart(2, '0');
+        x += b.w;
+      });
+      y += row.height + rowGap;
+    }
+    root.style.height = `${phone ? y - rowGap + 6 : Math.max(avail, y - rowGap)}px`;
+    root.classList.add('scattered');
+  }
+  const roots = [...document.querySelectorAll<HTMLElement>('.doors')];
+  roots.forEach(scatter);
+  let t: number | undefined;
+  let lastW = innerWidth;
+  addEventListener('resize', () => {
+    if (Math.abs(innerWidth - lastW) < 40) return;
+    lastW = innerWidth;
+    clearTimeout(t);
+    t = window.setTimeout(() => roots.forEach(scatter), 200);
+  });
+</script>
 
 <style>
   .doors { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: clamp(36px, 5vw, 90px) clamp(28px, 4.5vw, 80px); padding: clamp(24px, 6vh, 80px) 0 clamp(10px, 3vh, 40px); }
@@ -38,11 +114,23 @@ const cards = await Promise.all(
   .pic img { width: 100%; height: 100%; object-fit: cover; transition: transform 1.4s var(--slow); }
   .door:hover .pic img { transform: scale(1.015); }
   .door:hover { color: inherit; }
-  .cap { display: flex; justify-content: space-between; gap: 12px; margin-top: 10px; }
-  .door:hover .cap span:first-child { border-bottom: 1px solid currentColor; }
+  .cap { display: flex; justify-content: space-between; gap: 10px; margin-top: 8px; white-space: nowrap; }
+  .no { margin-right: 8px; font-variant-numeric: tabular-nums; }
+  .no:empty { display: none; }
+  .door:hover .cap > span:first-child { border-bottom: 1px solid currentColor; }
+  /* scattered (JavaScript on) */
+  .doors.scattered { display: block; position: relative; min-height: 0; padding: 0; margin: clamp(8px, 2vh, 24px) 0 0; }
+  .doors.scattered .door { position: absolute; max-width: none; animation: drift 1.4s var(--slow) both; transition: transform .6s var(--slow); }
+  .doors.scattered .door:hover { transform: translateY(-4px); z-index: 2; }
+  .doors.scattered .door:nth-child(2) { animation-delay: .12s; } .doors.scattered .door:nth-child(3) { animation-delay: .24s; } .doors.scattered .door:nth-child(4) { animation-delay: .36s; } .doors.scattered .door:nth-child(5) { animation-delay: .48s; }
+  .doors.scattered .pic { width: 100%; }
+  @keyframes drift { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
   @media (max-width: 700px) {
     .doors, .doors.center { flex-direction: column; align-items: stretch; gap: 40px; min-height: 0; padding-top: 16px; }
     .door { width: 100%; }
     .pic { width: min(100%, calc(62vh * var(--r))); }
+    .doors.scattered .pic { width: 100%; }
+    .cap { white-space: normal; font-size: 12px; }
+    .cap .muted:last-child { display: none; }
   }
 </style>
