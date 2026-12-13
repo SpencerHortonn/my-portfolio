@@ -9,6 +9,7 @@ const navItems = [
   { href: '/admin/dashboard', label: 'Dashboard' },
   { href: '/admin/portfolio', label: 'Portfolio' },
   { href: '/admin/testimonials', label: 'Testimonials' },
+  { href: '/admin/delivery', label: 'Delivery' },
   { href: '/admin/shop', label: 'Shop' },
   { href: '/admin/work-with-me', label: 'Work With Me' },
   { href: '/admin/ugc', label: 'UGC' },
@@ -42,7 +43,7 @@ const path = Astro.url.pathname;
           {navItems.map(item => (
             <a
               href={item.href}
-              class={`font-sans text-xs tracking-[0.1em] uppercase ${path === item.href ? 'text-f-ink font-semibold' : 'text-f-gray hover:text-f-ink'} transition-colors`}
+              class={`font-sans text-xs tracking-[0.1em] uppercase ${(path === item.href || path.startsWith(item.href + '/')) ? 'text-f-ink font-semibold' : 'text-f-gray hover:text-f-ink'} transition-colors`}
             >
               {item.label}
             </a>

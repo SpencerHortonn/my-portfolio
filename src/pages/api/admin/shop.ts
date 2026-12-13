@@ -57,6 +57,7 @@ export const POST: APIRoute = async ({ request, redirect }) => {
   if (digitalFile instanceof File && digitalFile.size > 0) {
     fileUrl = await uploadFile(digitalFile, 'shop-files');
   }
+  const fileKey = String(form.get('file_key') || '');
 
   let slug = String(form.get('slug') || '').trim();
   if (!slug) slug = slugify(title);
@@ -71,7 +72,8 @@ export const POST: APIRoute = async ({ request, redirect }) => {
     gallery: parseLines(String(form.get('gallery') || '')),
     file_url: fileUrl,
     status: (String(form.get('status') || 'draft')) as ShopProduct['status'],
-    stripe_price_id: String(form.get('stripe_price_id') || ''),
+    stripe_price_id: String(form.get('stripe_price_id') || '').trim(),
+    file_key: fileKey,
     sort_order: Number(form.get('sort_order') || 0),
   };
 

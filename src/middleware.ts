@@ -47,6 +47,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
     context.request.method === 'GET' &&
     !isAdminArea &&
     !pathname.startsWith('/api') &&
+    !pathname.startsWith('/delivery') &&
     !looksLikeAsset(pathname) &&
     response.status === 200;
 

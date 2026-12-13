@@ -6,9 +6,11 @@ import { SITE, CATEGORIES } from '../lib/content';
 interface Props {
   title?: string;
   description?: string;
+  /** Client galleries: hidden from search engines, no menu, no analytics. */
+  private?: boolean;
 }
 
-const { title, description = `${SITE.name} — ${SITE.tagline}` } = Astro.props;
+const { title, description = `${SITE.name} — ${SITE.tagline}`, private: isPrivate = false } = Astro.props;
 const fullTitle = title ? `${title} — ${SITE.name}` : `${SITE.name} — ${SITE.role}`;
 const canonicalUrl = new URL(Astro.url.pathname, Astro.site).toString();
 const ogImage = new URL(SITE.aboutPhoto, Astro.site).toString();
@@ -39,20 +41,21 @@ const isActive = (href: string) => path === href || path.startsWith(href + '/');
   <meta property="og:url" content={canonicalUrl} />
   <meta property="og:image" content={ogImage} />
   <meta name="twitter:card" content="summary_large_image" />
+  {isPrivate && <meta name="robots" content="noindex, nofollow" />}
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <header class="site-header">
     <a href="/" class="brand">{SITE.name}</a>
     {section && <a class="area" href={`/${section}`}>{section === 'ugc' ? 'UGC' : section === 'photo' ? 'Photo' : 'Video'}</a>}
-    <button class="menu-btn" aria-expanded="false" aria-controls="site-nav">Menu</button>
+    {!isPrivate && <><button class="menu-btn" aria-expanded="false" aria-controls="site-nav">Menu</button>
     <nav id="site-nav" class="site-nav" aria-label="Main">
       {nav.map((item) => (
         <a href={item.href} aria-current={isActive(item.href) ? 'page' : undefined}>{item.label}</a>
       ))}
       {nav.length > 0 && <span class="gap" aria-hidden="true"></span>}
       {switches.map((item) => <a class="switch" href={item.href}>{item.label}</a>)}
-    </nav>
+    </nav></>}
   </header>
 
   <main id="main">
@@ -61,14 +64,14 @@ const isActive = (href: string) => path === href || path.startsWith(href + '/');
 
   <footer class="site-footer">
     <span>{SITE.name}, {SITE.location.replace('TX', 'Texas')}</span>
-    <span class="links">
+    {!isPrivate && <span class="links">
       <a href="/ugc">UGC</a>
       <a href="/testimonials">Testimonials</a>
       <a href="/about">Contact</a>
       {Object.entries(SITE.socials).map(([label, url]) => (
         <a href={url} target="_blank" rel="noopener">{label}</a>
       ))}
-    </span>
+    </span>}
   </footer>
 
   <script>
@@ -86,7 +89,8 @@ const isActive = (href: string) => path === href || path.startsWith(href + '/');
   </script>
   <script>
     // Count the visit (pages are pre-built, so the server doesn't see them load).
-    try {
+    // Shop pages are counted by the server; client galleries aren't counted at all.
+    if (!/^\/(delivery|shop)(\/|$)/.test(location.pathname)) try {
       fetch('/api/track', {
         method: 'POST',
         keepalive: true,

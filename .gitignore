@@ -13,3 +13,4 @@ dist/
 *.MP4
 .vercel
 .env*
+.local-storage/

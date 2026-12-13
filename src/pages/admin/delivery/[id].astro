@@ -1,0 +1,187 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { favoriteCounts, formatBytes, getGallery, isExpired, listGalleryPhotos } from '../../../lib/delivery';
+import { viewUrl } from '../../../lib/storage';
+
+export const prerender = false;
+
+const gallery = await getGallery(Number(Astro.params.id));
+if (!gallery) return Astro.redirect('/admin/delivery');
+
+const rows = await listGalleryPhotos(gallery.id);
+const favs = new Map((await favoriteCounts(gallery.id)).map((f) => [f.photo_id, f.n]));
+const photos = await Promise.all(rows.map(async (p) => ({ ...p, thumb: await viewUrl(p.key_thumb), favs: favs.get(p.id) || 0 })));
+const totalBytes = rows.reduce((s, r) => s + Number(r.bytes), 0);
+const link = new URL(`/delivery/${gallery.slug}`, Astro.url).toString();
+const expires = gallery.expires_at ? new Date(gallery.expires_at).toISOString().slice(0, 10) : '';
+const saved = Astro.url.searchParams.has('saved');
+---
+
+<AdminLayout title={gallery.title}>
+  <a href="/admin/delivery" class="font-sans text-xs text-f-gray hover:text-f-ink">← All galleries</a>
+  <div class="flex items-baseline justify-between gap-4 mt-3 mb-6 flex-wrap">
+    <h1 class="font-serif text-3xl font-light text-f-ink-deep">{gallery.title}</h1>
+    <span class="font-sans text-sm text-f-gray">{rows.length} photos · {formatBytes(totalBytes)}{isExpired(gallery) ? ' · closed (past its date)' : ''}</span>
+  </div>
+
+  <section class="border border-f-border bg-f-paper-warm p-5 mb-8 font-sans text-sm">
+    <p class="admin-label">Client link</p>
+    <div class="flex gap-3 items-center flex-wrap">
+      <input class="admin-input" style="max-width: 520px" readonly value={link} id="link" />
+      <button type="button" class="admin-btn" id="copy">Copy link</button>
+      <a href={link} target="_blank" class="underline">Open</a>
+    </div>
+    <p class="text-f-gray mt-2">{gallery.password_hash ? 'Password protected — send the password separately.' : 'Anyone with the link can open it.'}</p>
+  </section>
+
+  <section class="border border-f-border p-6 mb-10" id="photos">
+    <h2 class="font-serif text-xl text-f-ink-deep mb-2">Photos</h2>
+    <p class="font-sans text-sm text-f-gray mb-4">Drop full-resolution JPEGs here. Clients download exactly the files you upload.</p>
+    <label id="drop" class="block border border-dashed border-f-border bg-white p-8 text-center font-sans text-sm cursor-pointer">
+      <input id="files" type="file" accept="image/jpeg,image/png,image/webp" multiple class="sr-only" />
+      <span>Drag photos here, or <u>choose files</u></span>
+    </label>
+    <p id="progress" class="font-sans text-sm mt-3" aria-live="polite"></p>
+
+    {photos.length > 0 && (
+      <div class="grid grid-cols-3 md:grid-cols-6 gap-3 mt-6">
+        {photos.map((p) => (
+          <div class="font-sans text-xs">
+            <img src={p.thumb} alt="" class="w-full aspect-square object-cover bg-f-paper-warm" loading="lazy" />
+            <p class="truncate mt-1" title={p.filename}>{p.filename}</p>
+            <p class="text-f-gray">{p.favs ? `♥ ${p.favs}` : ' '}{gallery.cover_photo_id === p.id ? ' · cover' : ''}</p>
+            <div class="flex gap-2">
+              {gallery.cover_photo_id !== p.id && (
+                <form method="POST" action="/api/admin/delivery">
+                  <input type="hidden" name="intent" value="cover" /><input type="hidden" name="id" value={gallery.id} /><input type="hidden" name="photo" value={p.id} />
+                  <button class="underline text-f-gray hover:text-f-ink">Cover</button>
+                </form>
+              )}
+              <form method="POST" action="/api/admin/delivery" data-confirm="Delete this photo?">
+                <input type="hidden" name="intent" value="delete-photo" /><input type="hidden" name="id" value={gallery.id} /><input type="hidden" name="photo" value={p.id} />
+                <button class="underline text-f-gray hover:text-f-ink">Delete</button>
+              </form>
+            </div>
+          </div>
+        ))}
+      </div>
+    )}
+  </section>
+
+  <section class="border border-f-border bg-f-paper-warm p-6 mb-10">
+    <h2 class="font-serif text-xl text-f-ink-deep mb-5">Settings {saved && <span class="font-sans text-sm text-f-gray">— saved</span>}</h2>
+    <form method="POST" action="/api/admin/delivery" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+      <input type="hidden" name="intent" value="update" />
+      <input type="hidden" name="id" value={gallery.id} />
+      <div class="md:col-span-2"><label class="admin-label" for="title">Gallery title</label><input class="admin-input" id="title" name="title" value={gallery.title} required /></div>
+      <div><label class="admin-label" for="client_name">Client name</label><input class="admin-input" id="client_name" name="client_name" value={gallery.client_name} /></div>
+      <div><label class="admin-label" for="client_email">Client email</label><input class="admin-input" id="client_email" name="client_email" type="email" value={gallery.client_email} /></div>
+      <div>
+        <label class="admin-label" for="password">{gallery.password_hash ? 'New password (leave blank to keep)' : 'Password (optional)'}</label>
+        <input class="admin-input" id="password" name="password" autocomplete="new-password" />
+        {gallery.password_hash && <label class="font-sans text-xs flex items-center gap-2 mt-2"><input type="checkbox" name="clear_password" /> Remove the password</label>}
+      </div>
+      <div><label class="admin-label" for="expires_at">Closes on (optional)</label><input class="admin-input" id="expires_at" name="expires_at" type="date" value={expires} /></div>
+      <div class="md:col-span-2"><label class="admin-label" for="message">Note to the client</label><textarea class="admin-textarea" id="message" name="message" rows="2">{gallery.message}</textarea></div>
+      <div>
+        <label class="admin-label" for="status">Status</label>
+        <select class="admin-select" id="status" name="status">
+          <option value="live" selected={gallery.status === 'live'}>Live</option>
+          <option value="draft" selected={gallery.status === 'draft'}>Draft (only you can see it)</option>
+          <option value="archived" selected={gallery.status === 'archived'}>Archived (closed)</option>
+        </select>
+      </div>
+      <label class="font-sans text-sm flex items-center gap-2 self-end"><input type="checkbox" name="allow_download" checked={gallery.allow_download} /> Allow downloads</label>
+      <div class="md:col-span-2"><button class="admin-btn" type="submit">Save</button></div>
+    </form>
+  </section>
+
+  <form method="POST" action="/api/admin/delivery" data-confirm="Delete this gallery and all its photos? This can't be undone.">
+    <input type="hidden" name="intent" value="delete" /><input type="hidden" name="id" value={gallery.id} />
+    <button class="font-sans text-xs text-f-gray underline hover:text-f-ink">Delete gallery</button>
+  </form>
+
+  <div id="gallery-id" data-id={gallery.id} hidden></div>
+</AdminLayout>
+
+<script>
+  document.querySelectorAll<HTMLFormElement>('form[data-confirm]').forEach((f) =>
+    f.addEventListener('submit', (e) => { if (!confirm(f.dataset.confirm!)) e.preventDefault(); }));
+
+  document.getElementById('copy')?.addEventListener('click', async () => {
+    const input = document.getElementById('link') as HTMLInputElement;
+    await navigator.clipboard.writeText(input.value).catch(() => input.select());
+    (document.getElementById('copy') as HTMLButtonElement).textContent = 'Copied';
+  });
+
+  // ── Uploader: original + web preview + thumbnail, made in the browser ──
+  const galleryId = Number(document.getElementById('gallery-id')!.dataset.id);
+  const progress = document.getElementById('progress')!;
+  const drop = document.getElementById('drop')!;
+  const input = document.getElementById('files') as HTMLInputElement;
+
+  async function resized(bitmap: ImageBitmap, longEdge: number, quality: number): Promise<Blob> {
+    const k = Math.min(1, longEdge / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(bitmap.width * k);
+    canvas.height = Math.round(bitmap.height * k);
+    const ctx = canvas.getContext('2d')!;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    return new Promise((res, rej) => canvas.toBlob((b) => (b ? res(b) : rej(new Error('encode'))), 'image/webp', quality));
+  }
+
+  async function put(url: string, body: Blob, type: string) {
+    const r = await fetch(url, { method: 'PUT', body, headers: { 'Content-Type': type } });
+    if (!r.ok) throw new Error(`upload failed (${r.status})`);
+  }
+
+  async function api(body: object) {
+    const r = await fetch('/api/admin/delivery', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ gallery: galleryId, ...body }) });
+    if (!r.ok) throw new Error(`server said ${r.status}`);
+    return r.json();
+  }
+
+  async function uploadOne(file: File) {
+    const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' } as ImageBitmapOptions);
+    const [preview, thumb] = [await resized(bitmap, 2400, 0.86), await resized(bitmap, 720, 0.8)];
+    const { keys, urls } = await api({ intent: 'presign', filename: file.name });
+    await Promise.all([
+      put(urls.original, file, file.type || 'image/jpeg'),
+      put(urls.preview, preview, 'image/webp'),
+      put(urls.thumb, thumb, 'image/webp'),
+    ]);
+    await api({ intent: 'add-photo', filename: file.name, key_original: keys.original, key_preview: keys.preview, key_thumb: keys.thumb, width: bitmap.width, height: bitmap.height, bytes: file.size });
+    bitmap.close();
+  }
+
+  async function uploadAll(files: File[]) {
+    files = files.filter((f) => f.type.startsWith('image/'));
+    if (!files.length) return;
+    let done = 0;
+    const failed: string[] = [];
+    const queue = [...files];
+    const report = () => { progress.textContent = `Uploading ${done} of ${files.length}…${failed.length ? ` (${failed.length} failed)` : ''}`; };
+    report();
+    addEventListener('beforeunload', warn);
+    await Promise.all(Array.from({ length: 3 }, async () => {
+      for (let f = queue.shift(); f; f = queue.shift()) {
+        try { await uploadOne(f); } catch (e) { console.error(e); failed.push(f.name); }
+        done++; report();
+      }
+    }));
+    removeEventListener('beforeunload', warn);
+    if (failed.length) {
+      progress.textContent = `Uploaded ${files.length - failed.length}. These failed: ${failed.join(', ')}`;
+    } else {
+      progress.textContent = `Uploaded ${files.length}. Refreshing…`;
+      location.reload();
+    }
+  }
+  function warn(e: BeforeUnloadEvent) { e.preventDefault(); }
+
+  input.addEventListener('change', () => uploadAll([...(input.files || [])]));
+  drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.style.background = '#f4efe4'; });
+  drop.addEventListener('dragleave', () => { drop.style.background = ''; });
+  drop.addEventListener('drop', (e) => { e.preventDefault(); drop.style.background = ''; uploadAll([...(e.dataTransfer?.files || [])]); });
+</script>

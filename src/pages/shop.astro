@@ -1,68 +1,38 @@
 ---
-import Layout  from '../layouts/Layout.astro';
-import Footer  from '../components/Footer.astro';
-import { getSettings, listShopProducts } from '../lib/db';
-import { DEFAULT_SETTINGS } from '../lib/defaultSettings';
+// LUTs, presets and other digital downloads.
+import Site from '../layouts/Site.astro';
+import { listShopProducts } from '../lib/db';
 
-const [s, products] = await Promise.all([
-  getSettings(Object.keys(DEFAULT_SETTINGS)),
-  listShopProducts({ activeOnly: true }),
-]);
-const settings = { ...DEFAULT_SETTINGS, ...s };
+export const prerender = false;
+const products = await listShopProducts({ activeOnly: true });
+const price = (c: number) => `$${(c / 100).toFixed(c % 100 ? 2 : 0)}`;
 ---
 
-<Layout
-  title="Shop — Spencer Lane"
-  description="Film LUTs and presets from Spencer Lane."
->
-  <div class="pt-28 md:pt-36"></div>
-
-  <section class="max-w-6xl mx-auto px-6 mb-16">
-    <div class="mb-12 reveal">
-      <p class="font-sans text-xs tracking-[0.25em] uppercase text-f-gray mb-4">Shop</p>
-      <h2 class="font-serif text-4xl md:text-5xl font-light text-f-ink leading-tight">
-        LUTs and presets,<br />
-        made from real film.
-      </h2>
-      <p class="field-note mt-3 ml-1 inline-block">checkout coming soon — sign up to get notified.</p>
-    </div>
-
+<Site title="Shop" description="LUTs and presets by Spencer Lane.">
+  <div class="wrap shop">
+    <p class="intro muted">LUTs and presets</p>
     {products.length === 0 ? (
-      <p class="font-sans text-sm text-f-gray">Nothing in the shop yet — check back soon.</p>
+      <p class="muted center">Nothing here yet.</p>
     ) : (
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {products.map((p, i) => (
-          <a
-            href={`/shop/${p.slug}`}
-            class={`group block border border-f-border bg-f-white overflow-hidden reveal reveal-d${(i % 3) + 1}`}
-          >
-            <div class="aspect-square overflow-hidden bg-f-paper-warm">
-              {p.cover_image && (
-                <img
-                  src={p.cover_image}
-                  alt={p.title}
-                  class="work-img w-full h-full object-cover in-view"
-                  loading="lazy"
-                />
-              )}
-            </div>
-            <div class="p-4">
-              <p class="font-serif text-base text-f-ink mb-1">{p.title}</p>
-              <p class="font-sans text-sm text-f-gray">${(p.price_cents / 100).toFixed(2)}</p>
-            </div>
+      <div class="items">
+        {products.map((p) => (
+          <a class="item" href={`/shop/${p.slug}`}>
+            <span class="pic">{p.cover_image && <img src={p.cover_image} alt="" loading="lazy" decoding="async" />}</span>
+            <span class="cap"><span>{p.title}</span><span class="muted">{price(p.price_cents)}</span></span>
           </a>
         ))}
       </div>
     )}
-  </section>
+  </div>
+</Site>
 
-  <Footer
-    siteName={settings.site_name}
-    email={settings.contact.email}
-    phone={settings.contact.phone}
-    phoneTel={settings.contact.phoneTel}
-    tiktok={settings.socials.tiktok}
-    instagram={settings.socials.instagram}
-    youtube={settings.socials.youtube}
-  />
-</Layout>
+<style>
+  .intro, .center { text-align: center; margin: 24px 0 40px; }
+  .items { display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(24px, 4vw, 56px); }
+  .item { width: min(300px, 80vw); color: var(--ink); }
+  .pic { display: block; aspect-ratio: 4 / 5; background: #f3f3f1; overflow: hidden; }
+  .pic img { width: 100%; height: 100%; object-fit: cover; transition: transform 1.2s var(--slow); }
+  .item:hover .pic img { transform: scale(1.02); }
+  .cap { display: flex; justify-content: space-between; margin-top: 10px; }
+  .item:hover .cap > span:first-child { text-decoration: underline; }
+</style>

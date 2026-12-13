@@ -1,0 +1,289 @@
+---
+// A client's private gallery: spencerlane.co/delivery/<slug>.
+import Site from '../../layouts/Site.astro';
+import { SITE } from '../../lib/content';
+import {
+  favoritesFor, formatBytes, galleryAccess, getGalleryBySlug, listGalleryPhotos, logGalleryEvent, visitorId,
+} from '../../lib/delivery';
+import { viewUrl } from '../../lib/storage';
+
+export const prerender = false;
+
+const gallery = await getGalleryBySlug(Astro.params.slug || '');
+if (!gallery) return new Response('Not found', { status: 404 });
+
+const access = galleryAccess(Astro.cookies, gallery);
+const wrongPassword = Astro.url.searchParams.has('wrong');
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+Astro.response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+
+let photos: { id: number; name: string; w: number; h: number; thumb: string; preview: string }[] = [];
+let favorites: number[] = [];
+let totalBytes = 0;
+if (access === 'ok') {
+  const rows = await listGalleryPhotos(gallery.id);
+  totalBytes = rows.reduce((s, r) => s + Number(r.bytes), 0);
+  photos = await Promise.all(rows.map(async (r) => ({
+    id: r.id, name: r.filename, w: r.width || 3, h: r.height || 2,
+    thumb: await viewUrl(r.key_thumb), preview: await viewUrl(r.key_preview),
+  })));
+  favorites = await favoritesFor(gallery.id, visitorId(Astro.cookies));
+  await logGalleryEvent(gallery.id, 'view');
+}
+const date = new Date(gallery.created_at).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+const base = `/api/delivery/${gallery.slug}`;
+---
+
+<Site title={gallery.title} private>
+  <div class="wrap delivery">
+    {access === 'closed' && (
+      <section class="gate">
+        <p class="g-title">{gallery.title}</p>
+        <p class="muted">This gallery isn't available right now.</p>
+        <p class="muted">Get in touch: <a href={`mailto:${SITE.email}`}>{SITE.email}</a></p>
+      </section>
+    )}
+
+    {access === 'password' && (
+      <section class="gate">
+        <p class="g-title">{gallery.title}</p>
+        {gallery.client_name && <p class="muted">For {gallery.client_name}</p>}
+        <form method="POST" action={`${base}/unlock`} class="pw">
+          <label for="pw" class="muted">Password</label>
+          <input id="pw" name="password" type="password" autocomplete="current-password" required autofocus />
+          <button type="submit">Open</button>
+        </form>
+        {wrongPassword && <p class="err">That password didn't match.</p>}
+      </section>
+    )}
+
+    {access === 'ok' && (
+      <>
+        <section class="intro">
+          <p class="g-title">{gallery.title}</p>
+          <p class="muted">
+            {gallery.client_name && <span>For {gallery.client_name}</span>}
+            <span>{date}</span>
+            <span>{photos.length} photographs</span>
+            {gallery.allow_download && totalBytes > 0 && <span>{formatBytes(totalBytes)}</span>}
+          </p>
+          {gallery.message && <p class="message">{gallery.message}</p>}
+          <p class="actions">
+            {gallery.allow_download && photos.length > 0 && <button type="button" class="link" data-all>Download all</button>}
+            <button type="button" class="link" data-filter aria-pressed="false">Favorites <span class="fav-count">{favorites.length || ''}</span></button>
+            <span class="status muted" aria-live="polite"></span>
+          </p>
+        </section>
+
+        {photos.length === 0 && <p class="muted center">Photos are on their way.</p>}
+
+        <div class="grid" data-base={base} data-download={gallery.allow_download ? '1' : ''}>
+          {photos.map((p, i) => (
+            <figure class:list={['tile', { fav: favorites.includes(p.id) }]} data-id={p.id} data-name={p.name} data-preview={p.preview} style={`--r:${(p.w / p.h).toFixed(4)}`}>
+              <button type="button" class="open" aria-label={`Open ${p.name}`}>
+                <img src={p.thumb} alt="" loading={i < 18 ? 'eager' : 'lazy'} decoding="async" width={p.w} height={p.h} />
+              </button>
+              <button type="button" class="heart" aria-label="Favorite" aria-pressed={favorites.includes(p.id) ? 'true' : 'false'}>{favorites.includes(p.id) ? '♥' : '♡'}</button>
+            </figure>
+          ))}
+          <span class="fill" aria-hidden="true"></span>
+        </div>
+
+        <dialog class="viewer" aria-label="Photo viewer">
+          <div class="v-stage">
+            <img class="v-img" alt="" />
+            <button class="v-prev" type="button" aria-label="Previous"></button>
+            <button class="v-next" type="button" aria-label="Next"></button>
+          </div>
+          <div class="v-bar">
+            <span class="v-count"></span>
+            <span class="v-actions">
+              <button type="button" class="link v-heart" aria-pressed="false">Favorite</button>
+              {gallery.allow_download && <a class="v-dl" href="#">Download</a>}
+              <button type="button" class="link v-close">Close</button>
+            </span>
+          </div>
+        </dialog>
+      </>
+    )}
+  </div>
+</Site>
+
+<script>
+  import { downloadZip } from 'client-zip';
+
+  const grid = document.querySelector<HTMLElement>('.delivery .grid');
+  if (grid) {
+    const base = grid.dataset.base!;
+    const canDownload = Boolean(grid.dataset.download);
+    const tiles = [...grid.querySelectorAll<HTMLElement>('.tile')];
+    const status = document.querySelector<HTMLElement>('.delivery .status')!;
+    const favCount = document.querySelector<HTMLElement>('.fav-count')!;
+    const filterBtn = document.querySelector<HTMLButtonElement>('[data-filter]')!;
+
+    // ── favorites ──
+    const visible = () => tiles.filter((t) => !t.hidden);
+    const updateCount = () => { const n = tiles.filter((t) => t.classList.contains('fav')).length; favCount.textContent = n ? String(n) : ''; };
+    async function toggleFav(tile: HTMLElement) {
+      const on = !tile.classList.contains('fav');
+      tile.classList.toggle('fav', on);
+      const heart = tile.querySelector('.heart')!;
+      heart.setAttribute('aria-pressed', String(on));
+      heart.textContent = on ? '♥' : '♡';
+      updateCount();
+      syncViewerHeart();
+      try {
+        await fetch(`${base}/favorite`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ photo: Number(tile.dataset.id), on }) });
+      } catch {}
+    }
+    tiles.forEach((t) => t.querySelector('.heart')!.addEventListener('click', () => toggleFav(t)));
+    filterBtn.addEventListener('click', () => {
+      const on = filterBtn.getAttribute('aria-pressed') !== 'true';
+      filterBtn.setAttribute('aria-pressed', String(on));
+      tiles.forEach((t) => { t.hidden = on && !t.classList.contains('fav'); });
+      const all = document.querySelector<HTMLElement>('[data-all]');
+      if (all) all.textContent = on ? 'Download favorites' : 'Download all';
+    });
+
+    // ── viewer ──
+    const dialog = document.querySelector<HTMLDialogElement>('.viewer')!;
+    const vImg = dialog.querySelector<HTMLImageElement>('.v-img')!;
+    const vCount = dialog.querySelector<HTMLElement>('.v-count')!;
+    const vHeart = dialog.querySelector<HTMLButtonElement>('.v-heart')!;
+    const vDl = dialog.querySelector<HTMLAnchorElement>('.v-dl');
+    let current: HTMLElement | null = null;
+    function syncViewerHeart() {
+      if (!current) return;
+      const on = current.classList.contains('fav');
+      vHeart.setAttribute('aria-pressed', String(on));
+      vHeart.textContent = on ? '♥ Favorite' : 'Favorite';
+    }
+    function show(tile: HTMLElement) {
+      current = tile;
+      const list = visible();
+      vImg.classList.remove('in');
+      vImg.onload = () => vImg.classList.add('in');
+      vImg.src = tile.dataset.preview!;
+      vCount.textContent = `${String(list.indexOf(tile) + 1).padStart(2, '0')} / ${String(list.length).padStart(2, '0')}`;
+      if (vDl) vDl.href = `${base}/download?photo=${tile.dataset.id}`;
+      syncViewerHeart();
+      const next = list[(list.indexOf(tile) + 1) % list.length];
+      if (next) new Image().src = next.dataset.preview!;
+    }
+    const step = (d: number) => { const list = visible(); if (!current || !list.length) return; show(list[(list.indexOf(current) + d + list.length) % list.length]); };
+    tiles.forEach((t) => t.querySelector('.open')!.addEventListener('click', () => { show(t); dialog.showModal(); }));
+    dialog.querySelector('.v-prev')!.addEventListener('click', () => step(-1));
+    dialog.querySelector('.v-next')!.addEventListener('click', () => step(1));
+    dialog.querySelector('.v-close')!.addEventListener('click', () => dialog.close());
+    vHeart.addEventListener('click', () => current && toggleFav(current));
+    addEventListener('keydown', (e) => {
+      if (!dialog.open) return;
+      if (e.key === 'ArrowRight') step(1);
+      if (e.key === 'ArrowLeft') step(-1);
+    });
+    let x0 = 0;
+    dialog.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; }, { passive: true });
+    dialog.addEventListener('touchend', (e) => { const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 50) step(dx < 0 ? 1 : -1); });
+
+    // ── download all ──
+    // Chrome/Edge on a computer: one .zip streamed straight to disk (no size limit).
+    // Elsewhere (Safari, phones): the photos download one after another.
+    const allBtn = document.querySelector<HTMLButtonElement>('[data-all]');
+    allBtn?.addEventListener('click', async () => {
+      if (!canDownload) return;
+      const favOnly = filterBtn.getAttribute('aria-pressed') === 'true';
+      const ids = favOnly ? visible().map((t) => Number(t.dataset.id)) : [];
+      if (favOnly && !ids.length) { status.textContent = 'No favorites yet.'; return; }
+      allBtn.disabled = true;
+      status.textContent = 'Preparing…';
+      try {
+        const res = await fetch(`${base}/download-all`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids }) });
+        if (!res.ok) throw new Error('list');
+        const { name, files } = (await res.json()) as { name: string; files: { name: string; url: string; bytes: number }[] };
+        const picker = (window as any).showSaveFilePicker;
+        if (picker && !/Mobi|Android/i.test(navigator.userAgent)) {
+          let handle;
+          try {
+            handle = await picker({ suggestedName: `${name}.zip`, types: [{ description: 'Zip', accept: { 'application/zip': ['.zip'] } }] });
+          } catch { status.textContent = ''; return; }
+          let done = 0;
+          async function* entries() {
+            for (const f of files) {
+              status.textContent = `Downloading ${++done} of ${files.length}…`;
+              yield { name: f.name, input: await fetch(f.url) };
+            }
+          }
+          const writable = await handle.createWritable();
+          await downloadZip(entries()).body!.pipeTo(writable);
+          status.textContent = `Saved ${name}.zip`;
+        } else {
+          for (let i = 0; i < files.length; i++) {
+            status.textContent = `Downloading ${i + 1} of ${files.length}…`;
+            const a = document.createElement('a');
+            a.href = files[i].url; a.download = files[i].name; a.rel = 'noopener';
+            document.body.append(a); a.click(); a.remove();
+            await new Promise((r) => setTimeout(r, 900));
+          }
+          status.textContent = 'Done.';
+        }
+      } catch {
+        status.textContent = 'Something went wrong — try again, or download photos one by one.';
+      } finally {
+        allBtn.disabled = false;
+      }
+    });
+
+    // rows that fill the width (the last one stays left-aligned)
+    tiles.forEach((t) => { t.style.flexGrow = t.style.getPropertyValue('--r'); });
+  }
+</script>
+
+<style>
+  .delivery { padding-bottom: 60px; }
+  .g-title { font-size: 15px; margin: 0 0 6px; }
+  .center { text-align: center; }
+  .gate { min-height: 60vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 6px; }
+  .pw { display: flex; gap: 10px; align-items: center; margin-top: 18px; }
+  .pw input { font: inherit; border: 0; border-bottom: 1px solid var(--ink); padding: 6px 2px; width: 180px; background: transparent; }
+  .pw input:focus { outline: none; }
+  .pw button, .link { font: inherit; background: none; border: 0; padding: 0; color: var(--ink); cursor: pointer; }
+  .pw button:hover, .link:hover { text-decoration: underline; }
+  .err { color: #a23; margin-top: 8px; }
+
+  .intro { text-align: center; margin: 24px auto 40px; max-width: 640px; }
+  .intro .muted span + span::before { content: '·'; margin: 0 8px; }
+  .message { margin: 18px auto 0; white-space: pre-line; line-height: 1.6; }
+  .actions { display: flex; gap: 22px; justify-content: center; margin-top: 22px; flex-wrap: wrap; }
+  .link[aria-pressed='true'] { text-decoration: underline; }
+  .link:disabled { opacity: .4; cursor: default; }
+  .fav-count { color: var(--muted); }
+
+  .grid { display: flex; flex-wrap: wrap; gap: clamp(10px, 1.4vw, 20px); --h: clamp(150px, 16vw, 240px); max-width: 1400px; margin: 0 auto; }
+  .tile { position: relative; margin: 0; height: var(--h); width: calc(var(--h) * var(--r)); background: #f3f3f1; }
+  .tile[hidden] { display: none; }
+  .open { all: unset; display: block; width: 100%; height: 100%; cursor: zoom-in; }
+  .open img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .heart { position: absolute; right: 6px; bottom: 4px; background: none; border: 0; font-size: 18px; line-height: 1; color: #fff; text-shadow: 0 0 6px rgba(0,0,0,.45); opacity: .55; cursor: pointer; transition: opacity .3s; padding: 4px; }
+  .tile:hover .heart, .tile.fav .heart, .heart:focus-visible { opacity: 1; }
+  .tile.fav .heart { color: #fff; }
+  .tile.fav::after { content: ''; position: absolute; inset: 0; box-shadow: inset 0 0 0 1px rgba(17,17,17,.6); pointer-events: none; }
+  .fill { flex-grow: 999; height: 0; }
+
+  .viewer { width: 100vw; height: 100vh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #fff; color: #111; }
+  .viewer::backdrop { background: #fff; }
+  .v-stage { position: absolute; inset: 0 0 56px; display: flex; align-items: center; justify-content: center; padding: 24px; }
+  .v-img { max-width: 100%; max-height: 100%; object-fit: contain; opacity: 0; transition: opacity .5s var(--slow); }
+  .v-img.in { opacity: 1; }
+  .v-prev, .v-next { position: absolute; top: 0; bottom: 0; width: 50%; background: none; border: 0; padding: 0; }
+  .v-prev { left: 0; cursor: w-resize; } .v-next { right: 0; cursor: e-resize; }
+  .v-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 56px; display: flex; align-items: center; justify-content: space-between; padding: 0 var(--pad, 22px); }
+  .v-count { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .v-actions { display: flex; gap: 22px; }
+  .v-actions a { color: var(--ink); }
+
+  @media (max-width: 700px) {
+    .grid { gap: 6px; --h: 120px; }
+    .tile { min-width: 0; }
+    .heart { opacity: 1; font-size: 16px; }
+  }
+</style>

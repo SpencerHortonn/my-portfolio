@@ -1,15 +1,25 @@
 ---
 import AdminLayout from '../../layouts/AdminLayout.astro';
 import { getShopProduct, listShopProducts } from '../../lib/db';
+import { listOrders } from '../../lib/orders';
+import { stripeConfigured } from '../../lib/stripe';
+import { storageConfigured } from '../../lib/storage';
 
 const products = await listShopProducts();
 
 const editId = Astro.url.searchParams.get('edit');
 const editing = editId ? await getShopProduct(Number(editId)) : null;
+const orders: Awaited<ReturnType<typeof listOrders>> = await listOrders().catch(() => []);
+const ready = { stripe: stripeConfigured(), storage: storageConfigured() };
 const editingPrice = editing ? (editing.price_cents / 100).toFixed(2) : '';
 ---
 
 <AdminLayout title="Shop">
+  {(!ready.stripe || !ready.storage) && (
+    <p class="font-sans text-sm border border-f-border bg-f-paper-warm p-4 mb-8">
+      Checkout needs {[!ready.stripe && 'your Stripe keys', !ready.storage && 'R2 storage'].filter(Boolean).join(' and ')} — see the README, "Shop". Until then product pages say "Available soon".
+    </p>
+  )}
   <div class="flex items-baseline justify-between mb-8">
     <h1 class="font-serif text-3xl font-light text-f-ink-deep">Shop</h1>
     <a href="/shop" target="_blank" class="font-sans text-xs text-f-gray hover:text-f-ink underline">View live page →</a>
@@ -61,13 +71,14 @@ const editingPrice = editing ? (editing.price_cents / 100).toFixed(2) : '';
       </div>
 
       <div>
-        <label class="admin-label" for="digital_file">Digital product file (LUTs/presets .zip/.cube)</label>
+        <label class="admin-label" for="digital_file">Digital product file (LUTs/presets .zip/.cube) — stored privately</label>
         <input type="hidden" name="file_url" value={editing?.file_url ?? ''} />
-        <input class="admin-input" id="digital_file" name="digital_file" type="file" data-blob-folder="shop-files" data-url-field="file_url" />
-        {editing?.file_url && <p class="font-sans text-xs text-f-gray mt-1">Current file uploaded ✓</p>}
+        <input type="hidden" name="file_key" id="file_key" value={editing?.file_key ?? ''} />
+        <input class="admin-input" id="digital_file" type="file" data-private-file />
+        <p class="font-sans text-xs text-f-gray mt-1" id="file_status">{editing?.file_key ? `Current file: ${editing.file_key.split('/').pop()} ✓` : editing?.file_url ? 'Current file uploaded (old public link) ✓' : ''}</p>
       </div>
       <div>
-        <label class="admin-label" for="stripe_price_id">Stripe price ID (optional, for later)</label>
+        <label class="admin-label" for="stripe_price_id">Stripe price ID (optional — leave blank to use the price above)</label>
         <input class="admin-input" id="stripe_price_id" name="stripe_price_id" value={editing?.stripe_price_id ?? ''} placeholder="price_..." />
       </div>
 
@@ -123,4 +134,50 @@ const editingPrice = editing ? (editing.price_cents / 100).toFixed(2) : '';
       </div>
     ))}
   </section>
+  <section class="mt-12">
+    <h2 class="font-serif text-xl text-f-ink-deep mb-4">Recent orders</h2>
+    {orders.length === 0 ? <p class="font-sans text-sm text-f-gray">No orders yet.</p> : (
+      <table class="w-full font-sans text-sm">
+        <thead><tr class="text-left text-f-gray text-xs uppercase tracking-[0.1em]"><th class="py-2">Date</th><th>Product</th><th>Buyer</th><th>Paid</th><th>Downloads</th></tr></thead>
+        <tbody>
+          {orders.map((o) => (
+            <tr class="border-t border-f-border">
+              <td class="py-2">{new Date(o.created_at).toLocaleDateString()}</td>
+              <td>{o.product_title || '—'}</td>
+              <td>{o.email}</td>
+              <td>${(o.amount_cents / 100).toFixed(2)}</td>
+              <td>{o.downloads}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    )}
+  </section>
 </AdminLayout>
+
+<script>
+  // Product files go straight to private storage; buyers only ever get a short-lived link.
+  const input = document.querySelector<HTMLInputElement>('input[data-private-file]');
+  const keyField = document.getElementById('file_key') as HTMLInputElement | null;
+  const status = document.getElementById('file_status');
+  const submit = input?.form?.querySelector<HTMLButtonElement>('button[type="submit"], button:not([type])');
+  input?.addEventListener('change', async () => {
+    const file = input.files?.[0];
+    if (!file || !keyField || !status) return;
+    status.textContent = `Uploading ${file.name}…`;
+    if (submit) submit.disabled = true;
+    try {
+      const r = await fetch('/api/admin/shop-file', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ filename: file.name }) });
+      if (!r.ok) throw new Error(String(r.status));
+      const { key, url } = await r.json();
+      const put = await fetch(url, { method: 'PUT', body: file, headers: { 'Content-Type': file.type || 'application/octet-stream' } });
+      if (!put.ok) throw new Error(String(put.status));
+      keyField.value = key;
+      status.textContent = `${file.name} uploaded ✓ — click Save to keep it.`;
+    } catch (e) {
+      status.textContent = `Upload failed (${e}). Is R2 storage connected?`;
+    } finally {
+      if (submit) submit.disabled = false;
+    }
+  });
+</script>

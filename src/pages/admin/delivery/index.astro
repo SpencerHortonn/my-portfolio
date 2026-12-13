@@ -1,0 +1,82 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { formatBytes, isExpired, listGalleries } from '../../../lib/delivery';
+import { storageConfigured } from '../../../lib/storage';
+
+export const prerender = false;
+const galleries = await listGalleries();
+const ready = storageConfigured();
+---
+
+<AdminLayout title="Delivery">
+  <div class="flex items-baseline justify-between mb-8">
+    <h1 class="font-serif text-3xl font-light text-f-ink-deep">Client delivery</h1>
+  </div>
+
+  {!ready && (
+    <p class="font-sans text-sm border border-f-border bg-f-paper-warm p-4 mb-8">
+      Photo storage isn't connected yet. Add the four <code>R2_*</code> settings in Vercel (see the README, "Client delivery"), then redeploy.
+    </p>
+  )}
+
+  <section class="border border-f-border bg-f-paper-warm p-6 mb-10">
+    <h2 class="font-serif text-xl text-f-ink-deep mb-5">New gallery</h2>
+    <form method="POST" action="/api/admin/delivery" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+      <input type="hidden" name="intent" value="create" />
+      <input type="hidden" name="status" value="live" />
+      <div class="md:col-span-2">
+        <label class="admin-label" for="title">Gallery title</label>
+        <input class="admin-input" id="title" name="title" required placeholder="e.g. Kayla — Senior Portraits" />
+      </div>
+      <div>
+        <label class="admin-label" for="client_name">Client name</label>
+        <input class="admin-input" id="client_name" name="client_name" />
+      </div>
+      <div>
+        <label class="admin-label" for="client_email">Client email (for your records)</label>
+        <input class="admin-input" id="client_email" name="client_email" type="email" />
+      </div>
+      <div>
+        <label class="admin-label" for="password">Password (optional)</label>
+        <input class="admin-input" id="password" name="password" autocomplete="new-password" />
+      </div>
+      <div>
+        <label class="admin-label" for="expires_at">Closes on (optional)</label>
+        <input class="admin-input" id="expires_at" name="expires_at" type="date" />
+      </div>
+      <div class="md:col-span-2">
+        <label class="admin-label" for="message">Note to the client (optional)</label>
+        <textarea class="admin-textarea" id="message" name="message" rows="2"></textarea>
+      </div>
+      <label class="font-sans text-sm flex items-center gap-2"><input type="checkbox" name="allow_download" checked /> Allow downloads</label>
+      <div class="md:col-span-2"><button class="admin-btn" type="submit">Create and add photos →</button></div>
+    </form>
+  </section>
+
+  {galleries.length === 0 ? (
+    <p class="font-sans text-sm text-f-gray">No galleries yet.</p>
+  ) : (
+    <table class="w-full font-sans text-sm">
+      <thead>
+        <tr class="text-left text-f-gray text-xs uppercase tracking-[0.1em]">
+          <th class="py-2">Gallery</th><th>Photos</th><th>Views</th><th>Downloads</th><th>Favorites</th><th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {galleries.map((g) => (
+          <tr class="border-t border-f-border">
+            <td class="py-3">
+              <a class="text-f-ink underline" href={`/admin/delivery/${g.id}`}>{g.title}</a>
+              {g.client_name && <span class="text-f-gray"> · {g.client_name}</span>}
+            </td>
+            <td>{g.photos} <span class="text-f-gray">({formatBytes(Number(g.bytes))})</span></td>
+            <td>{g.views}</td>
+            <td>{g.downloads}</td>
+            <td>{g.favorites}</td>
+            <td>{isExpired(g) ? 'closed' : g.status}{g.password_hash ? ' · 🔒' : ''}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )}
+</AdminLayout>

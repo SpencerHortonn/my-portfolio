@@ -141,6 +141,7 @@ export interface ShopProduct {
   file_url: string;
   status: 'draft' | 'active';
   stripe_price_id: string;
+  file_key: string;
   sort_order: number;
   created_at: string;
 }
@@ -163,12 +164,12 @@ export function getShopProductBySlug(slug: string): Promise<ShopProduct | null> 
 export function createShopProduct(p: Omit<ShopProduct, 'id' | 'created_at'>): Promise<ShopProduct> {
   return queryOne<ShopProduct>(
     `insert into shop_products
-      (title, slug, description, price_cents, currency, cover_image, gallery, file_url, status, stripe_price_id, sort_order)
-     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+      (title, slug, description, price_cents, currency, cover_image, gallery, file_url, status, stripe_price_id, sort_order, file_key)
+     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11, $12)
      returning *`,
     [
       p.title, p.slug, p.description, p.price_cents, p.currency, p.cover_image,
-      JSON.stringify(p.gallery), p.file_url, p.status, p.stripe_price_id, p.sort_order,
+      JSON.stringify(p.gallery), p.file_url, p.status, p.stripe_price_id, p.sort_order, p.file_key || '',
     ]
   ) as Promise<ShopProduct>;
 }
@@ -177,12 +178,12 @@ export function updateShopProduct(id: number, p: Omit<ShopProduct, 'id' | 'creat
   return queryOne<ShopProduct>(
     `update shop_products set
       title=$1, slug=$2, description=$3, price_cents=$4, currency=$5, cover_image=$6,
-      gallery=$7, file_url=$8, status=$9, stripe_price_id=$10, sort_order=$11
+      gallery=$7, file_url=$8, status=$9, stripe_price_id=$10, sort_order=$11, file_key=$13
      where id=$12
      returning *`,
     [
       p.title, p.slug, p.description, p.price_cents, p.currency, p.cover_image,
-      JSON.stringify(p.gallery), p.file_url, p.status, p.stripe_price_id, p.sort_order, id,
+      JSON.stringify(p.gallery), p.file_url, p.status, p.stripe_price_id, p.sort_order, id, p.file_key || '',
     ]
   ) as Promise<ShopProduct>;
 }
