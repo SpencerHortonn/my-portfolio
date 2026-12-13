@@ -19,7 +19,7 @@ content/
   photos/                        ← the Photo side
     sports/
       01-texas-legends/          ← one project; shows as "Texas Legends"
-      02-squadrons/
+      02-laketown-squadron/
     commercial/
       01-matador/  02-monterey-hostel/  03-lightbox-on-set/
     gallery/

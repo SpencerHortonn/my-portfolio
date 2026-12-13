@@ -7,6 +7,8 @@ export default defineConfig({
   site: 'https://www.spencerlane.co',
   output: 'server',
   // Portfolio pages are pre-built; start fetching one as soon as a link is hovered or tapped.
+  // Renamed albums keep their old links working.
+  redirects: { '/photo/sports/squadrons': '/photo/sports/laketown-squadron' },
   prefetch: { prefetchAll: true, defaultStrategy: 'hover' },
   adapter: vercel(),
 });
