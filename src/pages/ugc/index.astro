@@ -1,0 +1,19 @@
+---
+// UGC home: every project from content/videos.json (see README).
+import Site from '../../layouts/Site.astro';
+import Doors from '../../components/Doors.astro';
+import { filmProjects } from '../../lib/content';
+const projects = filmProjects('ugc');
+---
+
+<Site title="UGC">
+  <div class="wrap">
+    <h1 class="title">UGC</h1>
+    <Doors columns={3} ratio="4 / 5" items={projects.map((p) => ({ href: `/ugc/${p.slug}`, title: p.title, cover: p.cover }))} />
+    {projects.length === 0 && <p class="muted">Nothing here yet.</p>}
+  </div>
+</Site>
+
+<style>
+  .title { font-size: 21px; color: var(--muted); padding: 8px 0 22px; }
+</style>

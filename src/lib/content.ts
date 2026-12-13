@@ -122,7 +122,7 @@ export function categoryBySlug(slug: string | undefined) {
 }
 
 /** A cover picked in site.json "covers": a photo path inside content/photos, or a /public image. */
-function pickedCover(key: string): { photo?: Photo; poster?: string } | undefined {
+export function pickedCover(key: string): { photo?: Photo; poster?: string } | undefined {
   const value = (site as { covers?: Record<string, string> }).covers?.[key];
   if (!value) return;
   if (value.startsWith('/') || value.startsWith('http')) return { poster: value };
@@ -182,33 +182,39 @@ function slugify(text: string) {
   return text.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
 }
 
-/**
- * Every project in a tab is its own card. A project = a photo folder
- * (content/photos/commercial/01-matador) and/or the videos whose "album"
- * matches its name ("Matador"). Video-only projects come first, in
- * videos.json order, then photo folders in folder order.
- */
+/** Photo projects in a photo tab: one per sub-folder, e.g. Sports → Texas Legends. */
 export function collectionsFor(categorySlug: string): Collection[] {
-  const albums = albumsFor(categorySlug).map((a) => {
+  return albumsFor(categorySlug).map((a) => {
     const title = a.title || 'Photographs';
-    const cover = a.photos.find((p) => /(^|\/)(\d+[-_ ]*)?cover\.[^/]+$/i.test(p.path)) ?? a.photos[0];
-    return { slug: slugify(title), title, photos: a.photos, videos: [] as Video[], cover: { photo: cover } as Collection['cover'], count: '' };
+    const slug = slugify(title);
+    const first = a.photos.find((p) => /(^|\/)(\d+[-_ ]*)?cover\.[^/]+$/i.test(p.path)) ?? a.photos[0];
+    return {
+      slug,
+      title,
+      photos: a.photos,
+      videos: [],
+      cover: pickedCover(`${categorySlug}/${slug}`) ?? { photo: first },
+      count: countLabel(a.photos.length, 0),
+    };
   });
-  const videoOnly: typeof albums = [];
-  for (const v of videosFor(categorySlug)) {
+}
+
+/**
+ * Film projects. section "ugc" = videos.json entries with "category": "ugc";
+ * section "video" = every other entry. Entries with the same "album" share a page.
+ */
+export function filmProjects(section: 'video' | 'ugc'): Collection[] {
+  const out: Collection[] = [];
+  for (const v of videos.filter((x) => (section === 'ugc') === (x.category === 'ugc'))) {
     const title = v.album || v.title;
     const slug = slugify(title);
-    let c = albums.find((a) => a.slug === slug) ?? videoOnly.find((a) => a.slug === slug);
+    let c = out.find((x) => x.slug === slug);
     if (!c) {
-      c = { slug, title, photos: [], videos: [], cover: {}, count: '' };
-      videoOnly.push(c);
+      c = { slug, title, photos: [], videos: [], cover: pickedCover(`${section}/${slug}`) ?? {}, count: '' };
+      out.push(c);
     }
     c.videos.push(v);
     if (!c.cover.photo && !c.cover.poster) c.cover.poster = posterFor(v);
   }
-  return [...videoOnly, ...albums].map((c) => ({
-    ...c,
-    cover: pickedCover(`${categorySlug}/${c.slug}`) ?? c.cover,
-    count: countLabel(c.photos.length, c.videos.length),
-  }));
+  return out.map((c) => ({ ...c, count: countLabel(0, c.videos.length) }));
 }

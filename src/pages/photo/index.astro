@@ -1,0 +1,17 @@
+---
+// Photography home: Sports, Commercial, Gallery.
+import Site from '../../layouts/Site.astro';
+import Doors from '../../components/Doors.astro';
+import { CATEGORIES, coverFor } from '../../lib/content';
+---
+
+<Site title="Photo">
+  <div class="wrap">
+    <h1 class="title">Photography</h1>
+    <Doors size="big" columns={CATEGORIES.length} items={CATEGORIES.map((c) => ({ href: `/photo/${c.slug}`, title: c.title, cover: coverFor(c.slug) }))} />
+  </div>
+</Site>
+
+<style>
+  .title { font-size: 21px; color: var(--muted); padding: 8px 0 22px; }
+</style>

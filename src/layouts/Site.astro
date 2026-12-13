@@ -11,8 +11,16 @@ const fullTitle = title ? `${title} — ${SITE.name}` : `${SITE.name} — ${SITE
 const canonicalUrl = new URL(Astro.url.pathname, Astro.site).toString();
 const ogImage = new URL(SITE.aboutPhoto, Astro.site).toString();
 
-const nav = CATEGORIES.map((c) => ({ href: `/${c.slug}`, label: c.title }));
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+// Three separate areas: /photo, /video and /ugc. The menu only shows the current area's tabs.
+const section = path.startsWith('/photo') ? 'photo' : path.startsWith('/video') ? 'video' : path.startsWith('/ugc') ? 'ugc' : '';
+const sectionLabel = { photo: 'Photo', video: 'Video', ugc: 'UGC', '': '' }[section];
+const nav =
+  section === 'photo' ? CATEGORIES.map((c) => ({ href: `/photo/${c.slug}`, label: c.title })) : [];
+const switches = [
+  { href: '/photo', label: 'Photo' },
+  { href: '/video', label: 'Video' },
+].filter((s) => s.href !== `/${section}`);
 const isActive = (href: string) => (href === '/' ? path === '/' : path === href || path.startsWith(href + '/'));
 ---
 
@@ -40,7 +48,7 @@ const isActive = (href: string) => (href === '/' ? path === '/' : path === href 
   <a class="skip" href="#main">Skip to content</a>
   <header class="site-header">
     <div class="header-row">
-      <a href="/" class="brand">{SITE.name}</a>
+      <span class="brand"><a href="/">{SITE.name}</a>{sectionLabel && <a class="area" href={`/${section}`}>{sectionLabel}</a>}</span>
       <button class="menu-btn" aria-expanded="false" aria-controls="site-nav" aria-label="Open menu">
         <span></span><span></span>
       </button>
@@ -48,6 +56,9 @@ const isActive = (href: string) => (href === '/' ? path === '/' : path === href 
         <ul>
           {nav.map((item) => (
             <li><a href={item.href} aria-current={isActive(item.href) ? 'page' : undefined}>{item.label}</a></li>
+          ))}
+          {switches.map((item, i) => (
+            <li class:list={['switch', { first: i === 0 && nav.length > 0 }]}><a href={item.href}>{item.label}</a></li>
           ))}
         </ul>
       </nav>
@@ -62,6 +73,7 @@ const isActive = (href: string) => (href === '/' ? path === '/' : path === href 
     <div class="footer-row">
       <span>{SITE.name}, {SITE.location.replace('TX', 'Texas')}</span>
       <span class="footer-links">
+        <a href="/ugc">UGC</a>
         <a href="/testimonials">Testimonials</a>
         <a href="/about">Contact</a>
         <a href={`mailto:${SITE.email}`}>{SITE.email}</a>
@@ -121,6 +133,9 @@ const isActive = (href: string) => (href === '/' ? path === '/' : path === href 
   .site-nav a { font-size: 18px; color: var(--muted); transition: color .3s; }
   .site-nav a:hover, .site-nav a[aria-current='page'] { color: var(--ink); }
   .site-nav li { position: relative; }
+  .brand .area { color: var(--muted); margin-left: .6em; padding-left: .6em; border-left: 1px solid var(--line); }
+  .brand .area:hover { color: var(--ink); }
+  .site-nav .switch.first { margin-left: clamp(10px, 2vw, 26px); padding-left: clamp(10px, 2vw, 26px); border-left: 1px solid var(--line); }
   .menu-btn { display: none; width: 36px; height: 30px; position: relative; background: none; border: 0; cursor: pointer; align-self: center; }
   .menu-btn span { position: absolute; left: 6px; right: 6px; height: 1px; background: var(--ink); transition: transform .3s, top .3s; }
   .menu-btn span:first-child { top: 11px; }
@@ -135,6 +150,8 @@ const isActive = (href: string) => (href === '/' ? path === '/' : path === href 
     .nav-open .site-nav { display: block; }
     .site-nav ul { flex-direction: column; gap: 0; }
     .site-nav a { display: block; padding: 7px 0; font-size: 28px; color: var(--ink); }
+    .site-nav .switch.first { margin: 18px 0 0; padding: 18px 0 0; border-left: 0; border-top: 1px solid var(--line); }
+    .site-nav .switch a { font-size: 20px; color: var(--muted); }
     .nav-open .site-header { background: var(--bg); }
   }
 

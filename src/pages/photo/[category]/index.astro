@@ -1,0 +1,25 @@
+---
+// A photo tab (Sports, Commercial, Gallery): its projects as a grid. One project opens directly.
+import Site from '../../../layouts/Site.astro';
+import Collection from '../../../components/Collection.astro';
+import Doors from '../../../components/Doors.astro';
+import { categoryBySlug, collectionsFor } from '../../../lib/content';
+
+const category = categoryBySlug(Astro.params.category);
+if (!category) return new Response('Not found', { status: 404 });
+const collections = collectionsFor(category.slug);
+const single = collections.length === 1 ? collections[0] : undefined;
+---
+
+<Site title={category.title}>
+  <div class="wrap">
+    <h1 class="title">{category.title}</h1>
+    {single && <Collection collection={single} label={category.title} />}
+    {collections.length > 1 && <Doors items={collections.map((c) => ({ href: `/photo/${category.slug}/${c.slug}`, title: c.title, cover: c.cover }))} />}
+    {collections.length === 0 && <p class="muted">Nothing here yet.</p>}
+  </div>
+</Site>
+
+<style>
+  .title { font-size: 21px; color: var(--muted); padding: 8px 0 22px; }
+</style>

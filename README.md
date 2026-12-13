@@ -2,7 +2,13 @@
 
 Photo & film portfolio for Spencer Lane (@spencerchicken). Built with Astro + Vercel.
 
-**Public site:** the menu is just Sports · Commercial · UGC · Gallery (Testimonials and Contact are in the footer). Home shows those four tabs as four pictures. Each tab shows its projects as an even grid; click one to see its photos (click any photo for the full-screen viewer — arrow keys or swipe) and its films.
+**Public site:** the home page offers two choices, **Photo** and **Video**. Each is its own little site:
+
+- **Photo** (`/photo`): Sports, Commercial, Gallery. Each tab shows its projects; click one to see its photos (click any photo for the full-screen viewer, with arrow keys or swipe).
+- **Video** (`/video`): your films and cinematography, one card per project.
+- **UGC** (`/ugc`): kept separate. It's linked under the two choices on the home page and in every footer.
+
+Testimonials and Contact are in the footer.
 
 ## Adding new work (no code)
 
@@ -10,7 +16,7 @@ Everything the public pages show lives in the **`content/`** folder:
 
 ```
 content/
-  photos/
+  photos/                        ← the Photo side
     sports/
       01-texas-legends/          ← one project; shows as "Texas Legends"
       02-squadrons/
@@ -19,20 +25,18 @@ content/
       01-matador/  02-monterey-hostel/
     gallery/
       01-kayla/  02-space/
-  videos.json                    ← films (YouTube / Vimeo links or hosted files)
+  videos.json                    ← the Video and UGC sides
   testimonials.json              ← client quotes
-  site.json                      ← name, contact, socials, about text, tab order
+  site.json                      ← name, contact, socials, about text, photo tab order, covers
 ```
 
 **Add photos to a project:** export JPGs (about 2000px on the long edge) and drop them into the project's folder. They show in filename order.
 
-**Choose cover pictures:** in `site.json` → `covers`. A tab name (`"sports"`) sets its picture on the home page; `"tab/project"` (`"commercial/monterey-hostel"`) sets that project's picture. The value is a photo path inside `content/photos/`, or an image in `public/` like `"/posters/onno.jpg"`. Upright photos work best (they're shown 4:5). Without a cover set, the first photo is used.
-
 **Add a new project:** make a new folder inside a tab, e.g. `content/photos/sports/04-tyler-legacy-homecoming/`. The number sets the order and is hidden, so it shows as "Tyler Legacy Homecoming".
 
-**Add a new tab:** make a new folder in `content/photos/` (e.g. `content/photos/events/`). It appears in the menu on its own. Add it to `categories` in `site.json` to set its order and title.
+**Add a new photo tab:** make a new folder in `content/photos/` (e.g. `content/photos/events/`). It appears on the Photo side on its own. Add it to `categories` in `site.json` to set its order and title.
 
-**Add a film:** upload it to YouTube or Vimeo, or anywhere that gives a direct .mp4 link. Then add an entry to `content/videos.json`:
+**Add a film:** upload it to YouTube or Vimeo, or anywhere that gives a direct .mp4 link (small files can also go in `public/videos/`). Then add an entry to `content/videos.json`:
 
 ```json
 {
@@ -45,19 +49,24 @@ content/
 }
 ```
 
-- `album` is the project it belongs to. If a photo folder has the same name (`01-matador` → "Matador"), the film shows on that project's page with its photos. Otherwise it becomes its own project.
-- `category` is the tab: `sports`, `commercial`, `ugc` or `gallery`.
-- Use `"vimeo": "…"` or `"video": "https://…/file.mp4"` instead of `youtube` if needed.
+- `category`: `"ugc"` puts it on the UGC side. Anything else (e.g. `"commercial"`, `"sports"`) puts it on the Video side.
+- `album` is the project name. Entries with the same `album` share one page (Matador has two videos).
+- Use `"vimeo": "…"` or `"video": "https://…/file.mp4"` (or `"/videos/file.mp4"`) instead of `youtube` if needed.
 - `"vertical": true` is for 9:16 phone-format videos.
 - `"poster": "/posters/name.jpg"` sets the cover. Put the image in `public/posters/`. YouTube covers are automatic.
 
-**Add a testimonial:** add `{ "quote": "…", "name": "…", "company": "…" }` to `content/testimonials.json`.
+**Choose cover pictures:** in `site.json` → `covers`.
+- `"photo"` / `"video"`: the two pictures on the home page.
+- `"sports"`, `"commercial"`, `"gallery"`: the tabs on the Photo page.
+- `"commercial/monterey-hostel"`: one photo project. `"video/chick-fil-a"` or `"ugc/onno"`: one film project.
 
-**Change the first picture on the home page:** set `homeHero` in `site.json` to a photo path inside `content/photos/`, e.g. `"sports/02-squadrons/DSC01474.jpg"`.
+The value is a photo path inside `content/photos/`, or an image in `public/` like `"/posters/onno.jpg"`. Without one, the first photo or the film's poster is used.
+
+**Add a testimonial:** add `{ "quote": "…", "name": "…", "company": "…" }` to `content/testimonials.json`.
 
 > JSON tip: every entry except the last needs a comma after its closing `}`. If the site errors after an edit, a missing or extra comma is the usual reason.
 
-Old links keep working: `/portfolio` and the old case-study pages redirect to `/commercial`, and `/work-with-me` goes to Contact. The old database-driven `/ugc` page has been replaced by the UGC tab (UGC currently holds the ONNO film; add a `videos.json` entry with `"category": "ugc"` to add more). Shop and `/admin` are unchanged and still run from the database, but the admin's Portfolio, Testimonials and UGC screens no longer drive the public pages. The `content/` folder does.
+Old links keep working: `/sports`, `/commercial/…`, `/gallery` and the old `/portfolio` pages redirect to their new place, and `/work-with-me` goes to Contact. Shop and `/admin` are unchanged and still run from the database, but the admin's Portfolio, Testimonials and UGC screens no longer drive the public pages. The `content/` folder does.
 
 ---
 

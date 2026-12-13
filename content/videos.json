@@ -10,6 +10,26 @@
     "vertical": true
   },
   {
+    "album": "Matador",
+    "title": "Matador — Cinematic UGC",
+    "category": "ugc",
+    "client": "Matador",
+    "description": "A cinematic UGC spot for Matador's travel backpack.",
+    "video": "/videos/matador-cinematic.mp4",
+    "poster": "/posters/matador-cinematic.jpg",
+    "vertical": true
+  },
+  {
+    "album": "Matador",
+    "title": "Matador — iPhone UGC",
+    "category": "ugc",
+    "client": "Matador",
+    "description": "The same backpack, shot on iPhone in a UGC creator style.",
+    "video": "/videos/matador-iphone.mp4",
+    "poster": "/posters/matador-iphone.jpg",
+    "vertical": true
+  },
+  {
     "album": "Chick-fil-A",
     "title": "Chick-fil-A IMPACT — Community Service",
     "category": "commercial",
