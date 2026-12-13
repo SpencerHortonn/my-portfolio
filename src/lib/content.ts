@@ -121,8 +121,19 @@ export function categoryBySlug(slug: string | undefined) {
   return CATEGORIES.find((c) => c.slug === slug);
 }
 
-/** Cover for a category card: first photo, else the first video's poster. */
+/** A cover picked in site.json "covers": a photo path inside content/photos, or a /public image. */
+function pickedCover(key: string): { photo?: Photo; poster?: string } | undefined {
+  const value = (site as { covers?: Record<string, string> }).covers?.[key];
+  if (!value) return;
+  if (value.startsWith('/') || value.startsWith('http')) return { poster: value };
+  const photo = photoByPath(value);
+  return photo ? { photo } : undefined;
+}
+
+/** Cover for a tab on the home page: site.json "covers", else first photo, else first poster. */
 export function coverFor(slug: string): { photo?: Photo; poster?: string } {
+  const picked = pickedCover(slug);
+  if (picked) return picked;
   const photo = photosFor(slug)[0];
   if (photo) return { photo };
   const v = videosFor(slug).find((x) => x.poster || youtubeId(x.youtube));
@@ -195,5 +206,9 @@ export function collectionsFor(categorySlug: string): Collection[] {
     c.videos.push(v);
     if (!c.cover.photo && !c.cover.poster) c.cover.poster = posterFor(v);
   }
-  return [...videoOnly, ...albums].map((c) => ({ ...c, count: countLabel(c.photos.length, c.videos.length) }));
+  return [...videoOnly, ...albums].map((c) => ({
+    ...c,
+    cover: pickedCover(`${categorySlug}/${c.slug}`) ?? c.cover,
+    count: countLabel(c.photos.length, c.videos.length),
+  }));
 }

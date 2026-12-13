@@ -2,7 +2,7 @@
 
 Photo & film portfolio for Spencer Lane (@spencerchicken). Built with Astro + Vercel.
 
-**Public site:** Sports · Commercial · UGC · Gallery, plus Testimonials and Contact. Each tab is an index of projects (hover a name to preview it). Click a project to see its photos as a contact sheet; click any photo for the full-screen lightbox (arrow keys or swipe). The home page is a slow full-screen sequence of one frame from each project.
+**Public site:** the menu is just Sports · Commercial · UGC · Gallery (Testimonials and Contact are in the footer). Home shows those four tabs as four pictures. Each tab shows its projects as an even grid; click one to see its photos (click any photo for the full-screen viewer — arrow keys or swipe) and its films.
 
 ## Adding new work (no code)
 
@@ -16,17 +16,17 @@ content/
       02-squadrons/
       03-legacy-vs-north-forney/
     commercial/
-      02-monterey-hostel/  03-on-set/
-    ugc/
-      01-matador/
+      01-matador/  02-monterey-hostel/
     gallery/
-      01-portraits/
+      01-kayla/  02-space/
   videos.json                    ← films (YouTube / Vimeo links or hosted files)
   testimonials.json              ← client quotes
   site.json                      ← name, contact, socials, about text, tab order
 ```
 
-**Add photos to a project:** export JPGs (about 2000px on the long edge) and drop them into the project's folder. They show in filename order. To choose a project's cover picture, name that file `cover.jpg`.
+**Add photos to a project:** export JPGs (about 2000px on the long edge) and drop them into the project's folder. They show in filename order.
+
+**Choose cover pictures:** in `site.json` → `covers`. A tab name (`"sports"`) sets its picture on the home page; `"tab/project"` (`"commercial/monterey-hostel"`) sets that project's picture. The value is a photo path inside `content/photos/`, or an image in `public/` like `"/posters/onno.jpg"`. Upright photos work best (they're shown 4:5). Without a cover set, the first photo is used.
 
 **Add a new project:** make a new folder inside a tab, e.g. `content/photos/sports/04-tyler-legacy-homecoming/`. The number sets the order and is hidden, so it shows as "Tyler Legacy Homecoming".
 
@@ -57,7 +57,7 @@ content/
 
 > JSON tip: every entry except the last needs a comma after its closing `}`. If the site errors after an edit, a missing or extra comma is the usual reason.
 
-Old links keep working: `/portfolio` and the old case-study pages redirect to `/commercial`, and `/work-with-me` goes to Contact. The old database-driven `/ugc` page has been replaced by the UGC tab. Shop and `/admin` are unchanged and still run from the database, but the admin's Portfolio, Testimonials and UGC screens no longer drive the public pages. The `content/` folder does.
+Old links keep working: `/portfolio` and the old case-study pages redirect to `/commercial`, and `/work-with-me` goes to Contact. The old database-driven `/ugc` page has been replaced by the UGC tab (UGC currently holds the ONNO film; add a `videos.json` entry with `"category": "ugc"` to add more). Shop and `/admin` are unchanged and still run from the database, but the admin's Portfolio, Testimonials and UGC screens no longer drive the public pages. The `content/` folder does.
 
 ---
 

@@ -1,5 +1,5 @@
 ---
-import { SITE, CATEGORIES, collectionsFor } from '../lib/content';
+import { SITE, CATEGORIES } from '../lib/content';
 
 interface Props {
   title?: string;
@@ -11,20 +11,7 @@ const fullTitle = title ? `${title} — ${SITE.name}` : `${SITE.name} — ${SITE
 const canonicalUrl = new URL(Astro.url.pathname, Astro.site).toString();
 const ogImage = new URL(SITE.aboutPhoto, Astro.site).toString();
 
-const nav = [
-  ...CATEGORIES.map((c) => {
-    const subs = collectionsFor(c.slug);
-    return {
-      href: `/${c.slug}`,
-      label: c.title,
-      children: subs.length > 1 ? subs.map((x) => ({ href: `/${c.slug}/${x.slug}`, label: x.title })) : [],
-    };
-  }),
-];
-const secondary = [
-  { href: '/testimonials', label: 'Testimonials' },
-  { href: '/about', label: 'Contact' },
-];
+const nav = CATEGORIES.map((c) => ({ href: `/${c.slug}`, label: c.title }));
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 const isActive = (href: string) => (href === '/' ? path === '/' : path === href || path.startsWith(href + '/'));
 ---
@@ -60,19 +47,7 @@ const isActive = (href: string) => (href === '/' ? path === '/' : path === href 
       <nav id="site-nav" class="site-nav" aria-label="Main">
         <ul>
           {nav.map((item) => (
-            <li class:list={[{ 'has-sub': item.children.length > 0 }]}>
-              <a href={item.href} aria-current={isActive(item.href) ? 'page' : undefined}>{item.label}</a>
-              {item.children.length > 0 && (
-                <ul class="sub">
-                  {item.children.map((sub) => (
-                    <li><a href={sub.href} aria-current={path === sub.href ? 'page' : undefined}>{sub.label}</a></li>
-                  ))}
-                </ul>
-              )}
-            </li>
-          ))}
-          {secondary.map((item) => (
-            <li class="quiet"><a href={item.href} aria-current={isActive(item.href) ? 'page' : undefined}>{item.label}</a></li>
+            <li><a href={item.href} aria-current={isActive(item.href) ? 'page' : undefined}>{item.label}</a></li>
           ))}
         </ul>
       </nav>
@@ -87,6 +62,8 @@ const isActive = (href: string) => (href === '/' ? path === '/' : path === href 
     <div class="footer-row">
       <span>{SITE.name}, {SITE.location.replace('TX', 'Texas')}</span>
       <span class="footer-links">
+        <a href="/testimonials">Testimonials</a>
+        <a href="/about">Contact</a>
         <a href={`mailto:${SITE.email}`}>{SITE.email}</a>
         {Object.entries(SITE.socials).map(([label, url]) => (
           <a href={url} target="_blank" rel="noopener">{label}</a>
@@ -138,19 +115,12 @@ const isActive = (href: string) => (href === '/' ? path === '/' : path === href 
 
   /* Header: name left, the rest right. Nothing else. */
   .site-header { position: sticky; top: 0; z-index: 50; background: var(--bg); }
-  .is-home .site-header { position: fixed; left: 0; right: 0; background: linear-gradient(rgba(10,9,8,.55), rgba(10,9,8,0)); }
   .header-row { display: flex; align-items: baseline; justify-content: space-between; gap: 24px; padding: 22px var(--pad); }
   .brand { font-size: 21px; letter-spacing: .01em; }
   .site-nav ul { display: flex; gap: clamp(14px, 1.8vw, 28px); list-style: none; margin: 0; padding: 0; }
   .site-nav a { font-size: 18px; color: var(--muted); transition: color .3s; }
-  .is-home .site-nav a { color: rgba(228, 220, 205, .8); }
   .site-nav a:hover, .site-nav a[aria-current='page'] { color: var(--ink); }
-  .site-nav .quiet:first-of-type { margin-left: clamp(10px, 2vw, 28px); }
   .site-nav li { position: relative; }
-  .site-nav .sub { display: none; position: absolute; top: 100%; left: -16px; padding: 10px 0 12px; min-width: 210px; flex-direction: column; gap: 0; background: var(--bg); z-index: 70; }
-  .site-nav .has-sub:hover > .sub, .site-nav .has-sub:focus-within > .sub { display: flex; }
-  .site-nav .sub a { display: block; padding: 4px 16px; white-space: nowrap; color: var(--muted); }
-  .site-nav .sub a:hover, .site-nav .sub a[aria-current='page'] { color: var(--ink); }
   .menu-btn { display: none; width: 36px; height: 30px; position: relative; background: none; border: 0; cursor: pointer; align-self: center; }
   .menu-btn span { position: absolute; left: 6px; right: 6px; height: 1px; background: var(--ink); transition: transform .3s, top .3s; }
   .menu-btn span:first-child { top: 11px; }
@@ -164,17 +134,12 @@ const isActive = (href: string) => (href === '/' ? path === '/' : path === href 
     .site-nav { position: fixed; inset: 62px 0 0 0; background: var(--bg); display: none; padding: 12px var(--pad) 40px; overflow-y: auto; }
     .nav-open .site-nav { display: block; }
     .site-nav ul { flex-direction: column; gap: 0; }
-    .site-nav a, .is-home .site-nav a { display: block; padding: 7px 0; font-size: 28px; color: var(--ink); }
-    .site-nav .sub { display: flex; position: static; padding: 0 0 10px 2px; background: none; }
-    .site-nav .sub a, .is-home .site-nav .sub a { padding: 3px 0; font-size: 19px; color: var(--muted); }
-    .site-nav .quiet:first-of-type { margin: 22px 0 0; }
-    .site-nav .quiet a { font-size: 20px; color: var(--muted); }
+    .site-nav a { display: block; padding: 7px 0; font-size: 28px; color: var(--ink); }
     .nav-open .site-header { background: var(--bg); }
   }
 
   /* Footer: one line */
   .site-footer { padding: 40px var(--pad) 28px; color: var(--muted); font-size: 15px; }
-  .is-home .site-footer { display: none; }
   .footer-row { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
   .footer-links { display: flex; gap: 18px; flex-wrap: wrap; }
   .footer-links a:hover { color: var(--ink); }
