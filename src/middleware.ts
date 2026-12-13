@@ -39,7 +39,11 @@ export const onRequest = defineMiddleware(async (context, next) => {
 
   // Track real page views only — skip admin, API, and asset requests, and
   // anything that didn't actually render successfully.
+  // Pages built ahead of time are counted by the browser via /api/track instead
+  // (and the middleware also runs once for each of them during the build).
+  const prerendered = Boolean((context as unknown as { _isPrerendered?: boolean })._isPrerendered);
   const shouldTrack =
+    !prerendered &&
     context.request.method === 'GET' &&
     !isAdminArea &&
     !pathname.startsWith('/api') &&

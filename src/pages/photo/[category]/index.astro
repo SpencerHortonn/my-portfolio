@@ -1,9 +1,13 @@
 ---
+export const prerender = true;
 // A photo tab (Sports, Commercial, Gallery): its projects. One project opens directly.
 import Site from '../../../layouts/Site.astro';
 import Collection from '../../../components/Collection.astro';
 import Doors from '../../../components/Doors.astro';
-import { categoryBySlug, collectionsFor } from '../../../lib/content';
+import { CATEGORIES, categoryBySlug, collectionsFor } from '../../../lib/content';
+export function getStaticPaths() {
+  return CATEGORIES.map((c) => ({ params: { category: c.slug } }));
+}
 
 const category = categoryBySlug(Astro.params.category);
 if (!category) return new Response('Not found', { status: 404 });

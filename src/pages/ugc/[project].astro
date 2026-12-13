@@ -1,8 +1,12 @@
 ---
+export const prerender = true;
 // One UGC project: its film(s).
 import Site from '../../layouts/Site.astro';
 import Collection from '../../components/Collection.astro';
 import { filmProjects } from '../../lib/content';
+export function getStaticPaths() {
+  return filmProjects('ugc').map((p) => ({ params: { project: p.slug } }));
+}
 const projects = filmProjects('ugc');
 const i = projects.findIndex((p) => p.slug === Astro.params.project);
 if (i < 0) return new Response('Not found', { status: 404 });

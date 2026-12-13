@@ -84,6 +84,17 @@ const isActive = (href: string) => path === href || path.startsWith(href + '/');
       else img.addEventListener('load', () => img.classList.add('in'), { once: true });
     });
   </script>
+  <script>
+    // Count the visit (pages are pre-built, so the server doesn't see them load).
+    try {
+      fetch('/api/track', {
+        method: 'POST',
+        keepalive: true,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ path: location.pathname, referrer: document.referrer }),
+      }).catch(() => {});
+    } catch {}
+  </script>
 </body>
 </html>
 

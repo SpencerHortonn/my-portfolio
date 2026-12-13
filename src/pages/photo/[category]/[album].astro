@@ -1,8 +1,12 @@
 ---
+export const prerender = true;
 // One photo project, e.g. /photo/sports/texas-legends.
 import Site from '../../../layouts/Site.astro';
 import Collection from '../../../components/Collection.astro';
-import { categoryBySlug, collectionsFor } from '../../../lib/content';
+import { CATEGORIES, categoryBySlug, collectionsFor } from '../../../lib/content';
+export function getStaticPaths() {
+  return CATEGORIES.flatMap((c) => collectionsFor(c.slug).map((a) => ({ params: { category: c.slug, album: a.slug } })));
+}
 
 const category = categoryBySlug(Astro.params.category);
 const collections = category ? collectionsFor(category.slug) : [];
