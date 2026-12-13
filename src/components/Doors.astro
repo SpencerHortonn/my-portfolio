@@ -93,6 +93,7 @@ const cards = await Promise.all(
     }
     root.style.height = `${phone ? y - rowGap + 6 : Math.max(avail, y - rowGap)}px`;
     root.classList.add('scattered');
+    root.dispatchEvent(new CustomEvent('doors:placed', { bubbles: true }));
   }
   const roots = [...document.querySelectorAll<HTMLElement>('.doors')];
   roots.forEach(scatter);

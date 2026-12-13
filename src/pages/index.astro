@@ -1,15 +1,72 @@
 ---
-// Main home: two choices, Photo and Video. (UGC is in the footer.)
+// Main home: two choices, Photo and Video, plus a few small links
+// (Testimonials, Contact, Instagram…) floating in the white space around them.
 import Site from '../layouts/Site.astro';
 import Doors from '../components/Doors.astro';
-import { coverFor } from '../lib/content';
+import { SITE, coverFor } from '../lib/content';
+
+const links = [
+  { href: '/testimonials', label: 'Testimonials' },
+  { href: '/about', label: 'Contact' },
+  { href: SITE.socials.Instagram, label: 'Instagram', external: true },
+  { href: '/ugc', label: 'UGC' },
+];
 ---
 
 <Site>
-  <div class="wrap">
-    <Doors center oneRow height="62vh" items={[
+  <div class="wrap home">
+    <Doors center height="62vh" items={[
       { href: '/photo', title: 'Photo', cover: coverFor('photo') },
       { href: '/video', title: 'Video', cover: coverFor('video') },
     ]} />
+    <ul class="floaters">
+      {links.map((l) => (
+        <li><a href={l.href} target={l.external ? '_blank' : undefined} rel={l.external ? 'noopener' : undefined}>{l.label}</a></li>
+      ))}
+    </ul>
   </div>
 </Site>
+
+<script>
+  // Drop each link at a random spot in the empty space, never on top of a picture or another link.
+  const home = document.querySelector<HTMLElement>('.home')!;
+  const list = home.querySelector<HTMLElement>('.floaters')!;
+  function place() {
+    const box = home.getBoundingClientRect();
+    const pics = [...home.querySelectorAll<HTMLElement>('.door')].map((d) => d.getBoundingClientRect());
+    const taken = pics.map((r) => ({ x: r.left - box.left - 18, y: r.top - box.top - 18, w: r.width + 36, h: r.height + 36 }));
+    const W = home.clientWidth;
+    const H = Math.max(home.clientHeight, ...pics.map((r) => r.bottom - box.top));
+    list.querySelectorAll<HTMLElement>('li').forEach((li) => {
+      const w = li.offsetWidth, h = li.offsetHeight;
+      for (let k = 0; k < 400; k++) {
+        const x = 8 + Math.random() * Math.max(0, W - w - 16);
+        const y = Math.random() * Math.max(0, H - h);
+        const hit = taken.some((t) => x < t.x + t.w && x + w > t.x && y < t.y + t.h && y + h > t.y);
+        if (hit) continue;
+        li.style.left = `${x}px`;
+        li.style.top = `${y}px`;
+        taken.push({ x: x - 28, y: y - 22, w: w + 56, h: h + 44 });
+        break;
+      }
+    });
+    list.classList.add('placed');
+  }
+  home.addEventListener('doors:placed', () => requestAnimationFrame(place));
+  if (home.querySelector('.doors.scattered')) place();
+</script>
+
+<style>
+  .home { position: relative; }
+  .floaters { list-style: none; margin: 0; padding: 0; }
+  .floaters li { position: absolute; white-space: nowrap; }
+  .floaters a { color: var(--muted); }
+  .floaters a:hover { color: var(--ink); }
+  .floaters:not(.placed) { display: flex; gap: 18px; justify-content: center; position: static; }
+  .floaters:not(.placed) li { position: static; }
+  .floaters.placed li { animation: appear 1.4s var(--slow) .5s both; }
+  .floaters.placed li:nth-child(2) { animation-delay: .7s; }
+  .floaters.placed li:nth-child(3) { animation-delay: .9s; }
+  .floaters.placed li:nth-child(4) { animation-delay: 1.1s; }
+  @keyframes appear { from { opacity: 0; } to { opacity: 1; } }
+</style>
