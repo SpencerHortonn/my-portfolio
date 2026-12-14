@@ -7,8 +7,9 @@ import type { Photo } from '../lib/content';
 import { imageSize } from '../lib/imageSize';
 
 type Item = { href: string; title: string; note?: string; cover: { photo?: Photo; poster?: string } };
-interface Props { items: Item[]; height?: string; center?: boolean; oneRow?: boolean }
-const { items, height = '46vh', center = false, oneRow = false } = Astro.props;
+// scale < 1 shows the pictures smaller (the home page uses this for a quieter look).
+interface Props { items: Item[]; height?: string; center?: boolean; oneRow?: boolean; scale?: number }
+const { items, height = '46vh', center = false, oneRow = false, scale = 1 } = Astro.props;
 const cards = await Promise.all(
   items.map(async (it) => {
     if (it.cover.photo) {
@@ -22,7 +23,7 @@ const cards = await Promise.all(
 );
 ---
 
-<nav class:list={['doors', { center }]} style={`--h:${oneRow ? `min(${height}, calc((100vw - 2 * var(--pad) - ${(cards.length - 1) * 90}px) / ${cards.reduce((s, c) => s + c.ratio, 0).toFixed(3)}))` : height}`}>
+<nav class:list={['doors', { center }]} data-scale={scale} style={`--h:${oneRow ? `min(${height}, calc((100vw - 2 * var(--pad) - ${(cards.length - 1) * 90}px) / ${cards.reduce((s, c) => s + c.ratio, 0).toFixed(3)}))` : height}`}>
   {cards.map((c, i) => (
     <a class="door" href={c.href} style={`--r:${c.ratio.toFixed(4)}`} data-r={c.ratio.toFixed(4)}>
       <span class="pic">{c.src && <img src={c.src} alt="" loading={i < 6 ? 'eager' : 'lazy'} decoding="async" />}</span>
@@ -53,7 +54,10 @@ const cards = await Promise.all(
     const stagger = 0;
     // base picture height so that all rows (plus stagger and captions) fit the space
     let base = (avail - rowGap * (rows - 1)) / rows / (1 + stagger) - CAPTION;
-    base = Math.min(base, phone ? 340 : 520);
+    // smaller pictures when asked (phones shrink a little less, so they stay easy to tap)
+    const k0 = parseFloat(root.dataset.scale || '1');
+    const k = phone ? (1 + k0) / 2 : k0;
+    base = Math.min(base, phone ? 340 : 520) * k;
     type Box = { d: HTMLElement; w: number; h: number; dy: number };
     const gapX = phone ? 12 : 30;
     const layout = rowsOf.map((row) => {
@@ -65,7 +69,7 @@ const cards = await Promise.all(
         return { d, w: h * r, h, dy: 0 };
       });
       const sumW = () => boxes.reduce((s, b) => s + b.w, 0) + gapX * (boxes.length - 1);
-      const maxW = W * (phone ? (row.length === 1 ? 0.8 : 1) : 0.9);
+      const maxW = W * (phone ? (row.length === 1 ? 0.8 * k : 1) : 0.9);
       if (sumW() > maxW) {
         const k = (maxW - gapX * (boxes.length - 1)) / boxes.reduce((s, b) => s + b.w, 0);
         boxes.forEach((b) => { b.w *= k; b.h *= k; });
