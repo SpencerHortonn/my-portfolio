@@ -8,7 +8,7 @@ export default defineConfig({
   output: 'server',
   // Portfolio pages are pre-built; start fetching one as soon as a link is hovered or tapped.
   // Renamed albums keep their old links working.
-  redirects: { '/photo/sports/squadrons': '/photo/sports/laketown-squadron', '/work-with-me': '/about#contact' },
+  redirects: { '/photo/sports/squadrons': '/photo/sports/laketown-squadron', '/work-with-me': '/about#contact', '/video/chick-fil-a': '/video' },
   prefetch: { prefetchAll: true, defaultStrategy: 'hover' },
   adapter: vercel(),
 });

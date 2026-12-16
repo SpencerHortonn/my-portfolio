@@ -48,13 +48,13 @@
     "vertical": true
   },
   {
-    "album": "Chick-fil-A",
-    "title": "Chick-fil-A IMPACT — Community Service",
+    "album": "Breville",
+    "title": "Breville — Spec Ad",
     "category": "commercial",
-    "client": "Chick-fil-A",
-    "description": "A two-minute cinematic film documenting a day of community service in Lindale, TX, with a testimony interview from a local high school student.",
-    "video": "https://zdavsxwdtleauyux.public.blob.vercel-storage.com/portfolio-videos/1785246831935-Video%20by%20spencerlanemedia%20%5BDWcCt9qDgQI%5D-Wg1u7omq0Ip2wRqtHzr8Rig4OfUxPv.mp4",
-    "poster": "/posters/chick-fil-a.jpg"
+    "client": "Breville",
+    "description": "A home-espresso spec ad for Breville: grind, tamp, pull and steam, shot in natural window light.",
+    "video": "/videos/breville-spec-ad.mp4",
+    "poster": "/posters/breville.jpg"
   },
   {
     "album": "Java Haus",
